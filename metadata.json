@@ -1,0 +1,6 @@
+{
+  "name": "CCU Ward Launcher",
+  "description": "Customizable clinical application dashboard with linked launch buttons for Coronary Care Unit workstations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

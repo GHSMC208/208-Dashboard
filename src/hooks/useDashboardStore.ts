@@ -1,0 +1,768 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { createDefaultDashboardState } from '../data/defaults';
+import { sanitizeDashboardState } from '../shared/sanitizeDashboard';
+import type {
+  AppCategory,
+  AppLinkItem,
+  DashboardSettings,
+  DashboardState,
+  GridDensity,
+  ThemeMode,
+} from '../types/dashboard';
+import { normalizeAppUrl } from '../utils/url';
+
+const LOCAL_PREFS_KEY = 'ccu_ward_local_prefs_v1';
+const LOCAL_HISTORY_KEY = 'ccu_ward_local_history_v1';
+
+interface LocalWorkstationPrefs {
+  theme?: ThemeMode;
+  density?: GridDensity;
+}
+
+interface LocalLaunchRecord {
+  lastOpenedAt: number;
+  openCount: number;
+}
+
+type LocalLaunchHistory = Record<string, LocalLaunchRecord>;
+
+function generateId(prefix: string): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;
+  }
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function loadLocalPrefs(): LocalWorkstationPrefs {
+  try {
+    const raw = localStorage.getItem(LOCAL_PREFS_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Partial<LocalWorkstationPrefs>;
+    const prefs: LocalWorkstationPrefs = {};
+    if (parsed.theme === 'light' || parsed.theme === 'dark' || parsed.theme === 'system') {
+      prefs.theme = parsed.theme;
+    }
+    if (
+      parsed.density === 'compact' ||
+      parsed.density === 'comfortable' ||
+      parsed.density === 'touch'
+    ) {
+      prefs.density = parsed.density;
+    }
+    return prefs;
+  } catch {
+    return {};
+  }
+}
+
+function loadLocalHistory(): LocalLaunchHistory {
+  try {
+    const raw = localStorage.getItem(LOCAL_HISTORY_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, Partial<LocalLaunchRecord>>;
+    if (!parsed || typeof parsed !== 'object') return {};
+    const clean: LocalLaunchHistory = {};
+    for (const [id, entry] of Object.entries(parsed)) {
+      if (entry && typeof entry.lastOpenedAt === 'number') {
+        clean[id] = {
+          lastOpenedAt: entry.lastOpenedAt,
+          openCount: typeof entry.openCount === 'number' ? entry.openCount : 1,
+        };
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+export interface ButtonInput {
+  title: string;
+  url: string;
+  description: string;
+  categoryId: string;
+  icon: AppLinkItem['icon'];
+  color: AppLinkItem['color'];
+  size: AppLinkItem['size'];
+  pinned: boolean;
+  accessNote?: string;
+}
+
+export interface ToastNotice {
+  id: string;
+  message: string;
+  undoAction?: () => void;
+}
+
+export interface AdminAuthState {
+  isAdmin: boolean;
+  needsSetup: boolean;
+  configuredViaEnv: boolean;
+  checking: boolean;
+}
+
+export function useDashboardStore() {
+  const [serverState, setServerState] = useState<DashboardState>(createDefaultDashboardState);
+  const [localPrefs, setLocalPrefs] = useState<LocalWorkstationPrefs>(loadLocalPrefs);
+  const [localHistory, setLocalHistory] = useState<LocalLaunchHistory>(loadLocalHistory);
+
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Admin session token strictly held in React memory (never persisted to localStorage)
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const adminTokenRef = useRef<string | null>(null);
+  adminTokenRef.current = adminToken;
+
+  const [auth, setAuth] = useState<AdminAuthState>({
+    isAdmin: false,
+    needsSetup: false,
+    configuredViaEnv: false,
+    checking: true,
+  });
+
+  const [toast, setToast] = useState<ToastNotice | null>(null);
+
+  const showToast = useCallback((message: string, undoAction?: () => void) => {
+    const id = generateId('toast');
+    setToast({ id, message, undoAction });
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(() => {
+      setToast((current) => (current?.id === toast.id ? null : current));
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
+
+  const dismissToast = useCallback(() => setToast(null), []);
+
+  // Load shared dashboard & admin setup status from server
+  const fetchInitialData = useCallback(async () => {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const [dashRes, authRes] = await Promise.all([
+        fetch('/api/dashboard', { cache: 'no-store' }),
+        fetch('/api/auth/status', { cache: 'no-store' }),
+      ]);
+
+      if (!dashRes.ok) {
+        throw new Error('Could not load dashboard configuration from server.');
+      }
+
+      const dashJson = (await dashRes.json()) as { dashboard?: DashboardState };
+      if (dashJson.dashboard) {
+        setServerState(sanitizeDashboardState(dashJson.dashboard));
+      }
+
+      if (authRes.ok) {
+        const authJson = (await authRes.json()) as {
+          isAdmin?: boolean;
+          needsSetup?: boolean;
+          configuredViaEnv?: boolean;
+        };
+        setAuth({
+          isAdmin: Boolean(authJson.isAdmin),
+          needsSetup: Boolean(authJson.needsSetup),
+          configuredViaEnv: Boolean(authJson.configuredViaEnv),
+          checking: false,
+        });
+      } else {
+        setAuth((prev) => ({ ...prev, checking: false }));
+      }
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Unable to connect to ward server.');
+      setAuth((prev) => ({ ...prev, checking: false }));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void fetchInitialData();
+  }, [fetchInitialData]);
+
+  // Persist local-only workstation preferences & launch history
+  useEffect(() => {
+    try {
+      localStorage.setItem(LOCAL_PREFS_KEY, JSON.stringify(localPrefs));
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }, [localPrefs]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LOCAL_HISTORY_KEY, JSON.stringify(localHistory));
+    } catch {
+      // Ignore storage quota restrictions
+    }
+  }, [localHistory]);
+
+  // Effective settings merge shared defaults with local workstation display preferences
+  const effectiveTheme: ThemeMode = localPrefs.theme ?? serverState.settings.theme;
+  const effectiveDensity: GridDensity = localPrefs.density ?? serverState.settings.density;
+
+  const state: DashboardState = {
+    ...serverState,
+    settings: {
+      ...serverState.settings,
+      theme: effectiveTheme,
+      density: effectiveDensity,
+    },
+    buttons: serverState.buttons.map((b) => {
+      const rec = localHistory[b.id];
+      return rec
+        ? { ...b, lastOpenedAt: rec.lastOpenedAt, openCount: rec.openCount }
+        : b;
+    }),
+  };
+
+  // Apply light/dark theme class to <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    const applyTheme = () => {
+      const prefersDark =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const shouldBeDark =
+        effectiveTheme === 'dark' || (effectiveTheme === 'system' && prefersDark);
+      root.classList.toggle('dark', shouldBeDark);
+    };
+
+    applyTheme();
+
+    if (effectiveTheme === 'system' && typeof window !== 'undefined') {
+      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      const handler = () => applyTheme();
+      mediaQuery.addEventListener('change', handler);
+      return () => mediaQuery.removeEventListener('change', handler);
+    }
+  }, [effectiveTheme]);
+
+  // Persist admin mutations to the server
+  const persistAdminChange = useCallback(
+    async (
+      nextState: DashboardState,
+      rollbackState: DashboardState,
+      successMessage?: string,
+      undoAction?: () => void
+    ): Promise<boolean> => {
+      const token = adminTokenRef.current;
+      if (!token) {
+        showToast('Sign in as dashboard admin to save changes.');
+        return false;
+      }
+
+      setServerState(nextState);
+      setIsSaving(true);
+      try {
+        const res = await fetch('/api/dashboard', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ dashboard: nextState }),
+        });
+
+        if (res.status === 401) {
+          setServerState(rollbackState);
+          setAdminToken(null);
+          setAuth((prev) => ({ ...prev, isAdmin: false }));
+          showToast('Admin session expired. Please sign in again to edit.');
+          return false;
+        }
+
+        if (!res.ok) {
+          const data = (await res.json().catch(() => ({}))) as { error?: string };
+          setServerState(rollbackState);
+          showToast(data.error || 'Could not save changes to server.');
+          return false;
+        }
+
+        const data = (await res.json()) as { dashboard?: DashboardState };
+        if (data.dashboard) {
+          setServerState(sanitizeDashboardState(data.dashboard));
+        }
+        if (successMessage) {
+          showToast(successMessage, undoAction);
+        }
+        return true;
+      } catch {
+        setServerState(rollbackState);
+        showToast('Network error while saving changes.');
+        return false;
+      } finally {
+        setIsSaving(false);
+      }
+    },
+    [showToast]
+  );
+
+  // Admin auth actions
+  const setupAdmin = useCallback(
+    async (password: string): Promise<{ ok: boolean; error?: string }> => {
+      try {
+        const res = await fetch('/api/auth/setup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          token?: string;
+          error?: string;
+        };
+        if (!res.ok || !data.token) {
+          return { ok: false, error: data.error || 'Could not complete admin setup.' };
+        }
+        setAdminToken(data.token);
+        setAuth({
+          isAdmin: true,
+          needsSetup: false,
+          configuredViaEnv: false,
+          checking: false,
+        });
+        showToast('Admin password configured. Editing unlocked.');
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Unable to reach server. Please try again.' };
+      }
+    },
+    [showToast]
+  );
+
+  const loginAdmin = useCallback(
+    async (password: string): Promise<{ ok: boolean; error?: string; needsSetup?: boolean }> => {
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
+        const data = (await res.json().catch(() => ({}))) as {
+          token?: string;
+          error?: string;
+          needsSetup?: boolean;
+        };
+        if (!res.ok || !data.token) {
+          if (data.needsSetup) {
+            setAuth((prev) => ({ ...prev, needsSetup: true }));
+          }
+          return {
+            ok: false,
+            error: data.error || 'Incorrect admin password.',
+            needsSetup: Boolean(data.needsSetup),
+          };
+        }
+        setAdminToken(data.token);
+        setAuth((prev) => ({ ...prev, isAdmin: true, needsSetup: false }));
+        showToast('Signed in as Dashboard Admin.');
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Unable to reach server. Please try again.' };
+      }
+    },
+    [showToast]
+  );
+
+  const logoutAdmin = useCallback(async () => {
+    const token = adminTokenRef.current;
+    setAdminToken(null);
+    setAuth((prev) => ({ ...prev, isAdmin: false }));
+    if (token) {
+      try {
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch {
+        // Session already cleared client-side
+      }
+    }
+    showToast('Signed out of Admin mode. Dashboard is now read-only.');
+  }, [showToast]);
+
+  // Local workstation display preference updates (available to all ward viewers)
+  const setLocalTheme = useCallback((theme: ThemeMode) => {
+    setLocalPrefs((prev) => ({ ...prev, theme }));
+  }, []);
+
+  const setLocalDensity = useCallback((density: GridDensity) => {
+    setLocalPrefs((prev) => ({ ...prev, density }));
+  }, []);
+
+  // Local launch history (available to all ward viewers)
+  const recordLaunch = useCallback((id: string) => {
+    setLocalHistory((prev) => {
+      const existing = prev[id];
+      return {
+        ...prev,
+        [id]: {
+          lastOpenedAt: Date.now(),
+          openCount: (existing?.openCount || 0) + 1,
+        },
+      };
+    });
+  }, []);
+
+  // Admin-only mutations
+  const addButton = useCallback(
+    (input: ButtonInput) => {
+      const normalizedUrl = normalizeAppUrl(input.url);
+      if (!normalizedUrl) return;
+
+      const prev = serverState;
+      const newButton: AppLinkItem = {
+        id: generateId('btn'),
+        title: input.title.trim(),
+        url: normalizedUrl,
+        description: input.description.trim(),
+        categoryId: input.categoryId,
+        icon: input.icon,
+        color: input.color,
+        size: input.size,
+        pinned: input.pinned,
+        accessNote: input.accessNote?.trim() || '',
+        order: prev.buttons.length,
+        openCount: 0,
+        createdAt: Date.now(),
+      };
+
+      const next: DashboardState = {
+        ...prev,
+        buttons: [...prev.buttons, newButton],
+      };
+
+      void persistAdminChange(next, prev, `Added "${newButton.title}" to dashboard`);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const updateButton = useCallback(
+    (id: string, input: ButtonInput) => {
+      const normalizedUrl = normalizeAppUrl(input.url);
+      if (!normalizedUrl) return;
+
+      const prev = serverState;
+      const next: DashboardState = {
+        ...prev,
+        buttons: prev.buttons.map((btn) =>
+          btn.id === id
+            ? {
+                ...btn,
+                title: input.title.trim(),
+                url: normalizedUrl,
+                description: input.description.trim(),
+                categoryId: input.categoryId,
+                icon: input.icon,
+                color: input.color,
+                size: input.size,
+                pinned: input.pinned,
+                accessNote: input.accessNote?.trim() || '',
+              }
+            : btn
+        ),
+      };
+
+      void persistAdminChange(next, prev, `Saved changes to "${input.title.trim()}"`);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const deleteButton = useCallback(
+    (id: string) => {
+      const prev = serverState;
+      const target = prev.buttons.find((b) => b.id === id);
+      if (!target) return;
+
+      const next: DashboardState = {
+        ...prev,
+        buttons: prev.buttons
+          .filter((b) => b.id !== id)
+          .map((b, idx) => ({ ...b, order: idx })),
+      };
+
+      void persistAdminChange(next, prev, `Removed "${target.title}"`, () => {
+        void persistAdminChange(prev, next, `Restored "${target.title}"`);
+      });
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const duplicateButton = useCallback(
+    (id: string) => {
+      const prev = serverState;
+      const source = prev.buttons.find((b) => b.id === id);
+      if (!source) return;
+
+      const copy: AppLinkItem = {
+        ...source,
+        id: generateId('btn'),
+        title: `${source.title} (Copy)`,
+        openCount: 0,
+        lastOpenedAt: undefined,
+        createdAt: Date.now(),
+      };
+
+      const index = prev.buttons.findIndex((b) => b.id === id);
+      const nextButtons = [...prev.buttons];
+      nextButtons.splice(index + 1, 0, copy);
+
+      const next: DashboardState = {
+        ...prev,
+        buttons: nextButtons.map((b, idx) => ({ ...b, order: idx })),
+      };
+
+      void persistAdminChange(next, prev, `Duplicated "${source.title}"`);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const togglePin = useCallback(
+    (id: string) => {
+      const prev = serverState;
+      const next: DashboardState = {
+        ...prev,
+        buttons: prev.buttons.map((b) => (b.id === id ? { ...b, pinned: !b.pinned } : b)),
+      };
+      void persistAdminChange(next, prev);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const reorderButton = useCallback(
+    (sourceId: string, targetId: string, targetCategoryId?: string) => {
+      if (sourceId === targetId && !targetCategoryId) return;
+
+      const prev = serverState;
+      const ordered = [...prev.buttons].sort((a, b) => a.order - b.order);
+      const sourceIndex = ordered.findIndex((b) => b.id === sourceId);
+      const targetIndex = ordered.findIndex((b) => b.id === targetId);
+      if (sourceIndex === -1 || targetIndex === -1) return;
+
+      const [moved] = ordered.splice(sourceIndex, 1);
+      const updatedMoved: AppLinkItem = {
+        ...moved,
+        categoryId: targetCategoryId || ordered[targetIndex]?.categoryId || moved.categoryId,
+      };
+      ordered.splice(targetIndex, 0, updatedMoved);
+
+      const next: DashboardState = {
+        ...prev,
+        buttons: ordered.map((b, idx) => ({ ...b, order: idx })),
+      };
+
+      void persistAdminChange(next, prev);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const moveButtonInList = useCallback(
+    (id: string, direction: 'prev' | 'next', scopeIds: string[]) => {
+      const pos = scopeIds.indexOf(id);
+      if (pos === -1) return;
+      const swapPos = direction === 'prev' ? pos - 1 : pos + 1;
+      if (swapPos < 0 || swapPos >= scopeIds.length) return;
+      const neighborId = scopeIds[swapPos];
+
+      const prev = serverState;
+      const ordered = [...prev.buttons].sort((a, b) => a.order - b.order);
+      const idxA = ordered.findIndex((b) => b.id === id);
+      const idxB = ordered.findIndex((b) => b.id === neighborId);
+      if (idxA === -1 || idxB === -1) return;
+
+      const temp = ordered[idxA];
+      ordered[idxA] = ordered[idxB];
+      ordered[idxB] = temp;
+
+      const next: DashboardState = {
+        ...prev,
+        buttons: ordered.map((b, idx) => ({ ...b, order: idx })),
+      };
+
+      void persistAdminChange(next, prev);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const addCategory = useCallback(
+    (name: string, description = ''): AppCategory => {
+      const prev = serverState;
+      const newCategory: AppCategory = {
+        id: generateId('cat'),
+        name: name.trim().slice(0, 48),
+        description: description.trim().slice(0, 120),
+        order: prev.categories.length,
+      };
+      const next: DashboardState = {
+        ...prev,
+        categories: [...prev.categories, newCategory],
+      };
+      void persistAdminChange(next, prev, `Created category "${newCategory.name}"`);
+      return newCategory;
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const updateCategory = useCallback(
+    (id: string, name: string, description = '') => {
+      const prev = serverState;
+      const next: DashboardState = {
+        ...prev,
+        categories: prev.categories.map((c) =>
+          c.id === id
+            ? {
+                ...c,
+                name: name.trim().slice(0, 48),
+                description: description.trim().slice(0, 120),
+              }
+            : c
+        ),
+      };
+      void persistAdminChange(next, prev, `Updated category "${name.trim()}"`);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const moveCategory = useCallback(
+    (id: string, direction: 'up' | 'down') => {
+      const prev = serverState;
+      const ordered = [...prev.categories].sort((a, b) => a.order - b.order);
+      const idx = ordered.findIndex((c) => c.id === id);
+      if (idx === -1) return;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= ordered.length) return;
+
+      const temp = ordered[idx];
+      ordered[idx] = ordered[targetIdx];
+      ordered[targetIdx] = temp;
+
+      const next: DashboardState = {
+        ...prev,
+        categories: ordered.map((c, i) => ({ ...c, order: i })),
+      };
+      void persistAdminChange(next, prev);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const deleteCategory = useCallback(
+    (id: string, fallbackCategoryId?: string) => {
+      const prev = serverState;
+      if (prev.categories.length <= 1) {
+        showToast('At least one category is required');
+        return;
+      }
+      const target = prev.categories.find((c) => c.id === id);
+      if (!target) return;
+
+      const remaining = prev.categories.filter((c) => c.id !== id);
+      const reassignTo =
+        fallbackCategoryId && remaining.some((c) => c.id === fallbackCategoryId)
+          ? fallbackCategoryId
+          : remaining[0].id;
+
+      const next: DashboardState = {
+        ...prev,
+        categories: remaining.map((c, idx) => ({ ...c, order: idx })),
+        buttons: prev.buttons.map((b) =>
+          b.categoryId === id ? { ...b, categoryId: reassignTo } : b
+        ),
+      };
+
+      void persistAdminChange(next, prev, `Deleted "${target.name}" and reassigned its apps`);
+    },
+    [serverState, persistAdminChange, showToast]
+  );
+
+  const updateSettings = useCallback(
+    (partial: Partial<DashboardSettings>) => {
+      // Keep local workstation override in sync if admin updates theme or density
+      if (partial.theme) setLocalPrefs((p) => ({ ...p, theme: partial.theme }));
+      if (partial.density) setLocalPrefs((p) => ({ ...p, density: partial.density }));
+
+      const prev = serverState;
+      const next: DashboardState = {
+        ...prev,
+        settings: {
+          ...prev.settings,
+          ...partial,
+        },
+      };
+      void persistAdminChange(next, prev);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const exportConfigJson = useCallback((): string => {
+    return JSON.stringify(serverState, null, 2);
+  }, [serverState]);
+
+  const importConfigJson = useCallback(
+    (jsonText: string): { ok: boolean; error?: string } => {
+      try {
+        const parsed = JSON.parse(jsonText);
+        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.buttons)) {
+          return {
+            ok: false,
+            error: 'File does not contain a valid CCU Ward dashboard configuration.',
+          };
+        }
+        const sanitized = sanitizeDashboardState(parsed);
+        const prev = serverState;
+        void persistAdminChange(
+          sanitized,
+          prev,
+          `Imported ${sanitized.buttons.length} application buttons`
+        );
+        return { ok: true };
+      } catch {
+        return { ok: false, error: 'Could not parse JSON file. Please select a valid backup.' };
+      }
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const resetToDefaults = useCallback(() => {
+    const prev = serverState;
+    const fresh = createDefaultDashboardState();
+    void persistAdminChange(fresh, prev, 'Dashboard restored to CCU Ward defaults');
+  }, [serverState, persistAdminChange]);
+
+  return {
+    state,
+    auth,
+    loading,
+    loadError,
+    isSaving,
+    toast,
+    dismissToast,
+    showToast,
+    retryLoad: fetchInitialData,
+    setupAdmin,
+    loginAdmin,
+    logoutAdmin,
+    setLocalTheme,
+    setLocalDensity,
+    addButton,
+    updateButton,
+    deleteButton,
+    duplicateButton,
+    togglePin,
+    recordLaunch,
+    reorderButton,
+    moveButtonInList,
+    addCategory,
+    updateCategory,
+    moveCategory,
+    deleteCategory,
+    updateSettings,
+    exportConfigJson,
+    importConfigJson,
+    resetToDefaults,
+  };
+}

@@ -1,0 +1,189 @@
+import type {
+  AccentColor,
+  AppCategory,
+  AppIconName,
+  AppLinkItem,
+  DashboardSettings,
+  DashboardState,
+} from '../types/dashboard.ts';
+import { createDefaultDashboardState } from '../data/defaults.ts';
+
+const ALLOWED_PROTOCOLS = new Set(['http:', 'https:', 'mailto:', 'tel:']);
+
+const ALLOWED_COLORS = new Set<AccentColor>([
+  'sky',
+  'teal',
+  'emerald',
+  'amber',
+  'crimson',
+  'indigo',
+  'violet',
+  'slate',
+]);
+
+const ALLOWED_ICONS = new Set<AppIconName>([
+  'heart-pulse',
+  'activity',
+  'stethoscope',
+  'monitor',
+  'syringe',
+  'pill',
+  'flask',
+  'scan',
+  'file-text',
+  'clipboard',
+  'bed',
+  'shield-alert',
+  'phone-call',
+  'calendar',
+  'calculator',
+  'microscope',
+  'users',
+  'book-open',
+  'droplets',
+  'thermometer',
+  'gauge',
+  'radio',
+  'database',
+  'folder',
+  'bell',
+  'brain',
+  'wrench',
+  'globe',
+]);
+
+const MAX_CATEGORIES = 40;
+const MAX_BUTTONS = 200;
+
+export function sanitizeUrl(raw: string): string {
+  const trimmed = raw.trim().slice(0, 2048);
+  if (!trimmed) return '';
+
+  // Block protocol-relative URLs like //evil.example
+  if (trimmed.startsWith('//')) return '';
+
+  if (/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      if (ALLOWED_PROTOCOLS.has(parsed.protocol)) {
+        return trimmed;
+      }
+      return '';
+    } catch {
+      return '';
+    }
+  }
+
+  if (trimmed.startsWith('/')) {
+    return trimmed;
+  }
+
+  try {
+    const withScheme = `https://${trimmed}`;
+    const parsed = new URL(withScheme);
+    if (parsed.hostname && parsed.hostname.length > 0) {
+      return withScheme;
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
+export function sanitizeDashboardState(raw: unknown): DashboardState {
+  const defaults = createDefaultDashboardState();
+  if (!raw || typeof raw !== 'object') return defaults;
+
+  const candidate = raw as Partial<DashboardState>;
+
+  const settings: DashboardSettings = {
+    wardName:
+      typeof candidate.settings?.wardName === 'string' && candidate.settings.wardName.trim()
+        ? candidate.settings.wardName.trim().slice(0, 60)
+        : defaults.settings.wardName,
+    stationSubtitle:
+      typeof candidate.settings?.stationSubtitle === 'string'
+        ? candidate.settings.stationSubtitle.trim().slice(0, 100)
+        : defaults.settings.stationSubtitle,
+    density:
+      candidate.settings?.density === 'compact' ||
+      candidate.settings?.density === 'comfortable' ||
+      candidate.settings?.density === 'touch'
+        ? candidate.settings.density
+        : defaults.settings.density,
+    theme:
+      candidate.settings?.theme === 'light' ||
+      candidate.settings?.theme === 'dark' ||
+      candidate.settings?.theme === 'system'
+        ? candidate.settings.theme
+        : defaults.settings.theme,
+    showUrls:
+      typeof candidate.settings?.showUrls === 'boolean'
+        ? candidate.settings.showUrls
+        : defaults.settings.showUrls,
+    openInNewTab:
+      typeof candidate.settings?.openInNewTab === 'boolean'
+        ? candidate.settings.openInNewTab
+        : defaults.settings.openInNewTab,
+  };
+
+  const categories: AppCategory[] = Array.isArray(candidate.categories)
+    ? candidate.categories
+        .slice(0, MAX_CATEGORIES)
+        .filter((c): c is AppCategory => Boolean(c && typeof c.id === 'string' && typeof c.name === 'string'))
+        .map((c, idx): AppCategory => ({
+          id: c.id.trim().slice(0, 64) || `cat-${idx}`,
+          name: c.name.trim().slice(0, 48) || 'General',
+          description: typeof c.description === 'string' ? c.description.trim().slice(0, 120) : '',
+          order: typeof c.order === 'number' && Number.isFinite(c.order) ? c.order : idx,
+        }))
+    : defaults.categories;
+
+  const safeCategories =
+    categories.length > 0
+      ? categories
+          .sort((a, b) => a.order - b.order)
+          .map((c, idx) => ({ ...c, order: idx }))
+      : defaults.categories;
+
+  const validCategoryIds = new Set(safeCategories.map((c) => c.id));
+  const fallbackCategoryId = safeCategories[0].id;
+
+  const buttons: AppLinkItem[] = Array.isArray(candidate.buttons)
+    ? candidate.buttons
+        .slice(0, MAX_BUTTONS)
+        .filter((b): b is AppLinkItem => Boolean(b && typeof b.id === 'string' && typeof b.title === 'string'))
+        .map((b, idx): AppLinkItem => {
+          const safeUrl = sanitizeUrl(typeof b.url === 'string' ? b.url : '');
+          const icon: AppIconName = ALLOWED_ICONS.has(b.icon) ? b.icon : 'globe';
+          const color: AccentColor = ALLOWED_COLORS.has(b.color) ? b.color : 'sky';
+          return {
+            id: b.id.trim().slice(0, 64) || `btn-${idx}`,
+            title: b.title.trim().slice(0, 64) || 'Untitled App',
+            url: safeUrl || 'https://example.local',
+            description: typeof b.description === 'string' ? b.description.trim().slice(0, 140) : '',
+            categoryId: validCategoryIds.has(b.categoryId) ? b.categoryId : fallbackCategoryId,
+            icon,
+            color,
+            size: b.size === 'wide' ? 'wide' : 'standard',
+            pinned: Boolean(b.pinned),
+            accessNote: typeof b.accessNote === 'string' ? b.accessNote.trim().slice(0, 40) : '',
+            order: typeof b.order === 'number' && Number.isFinite(b.order) ? b.order : idx,
+            openCount: 0,
+            createdAt:
+              typeof b.createdAt === 'number' && Number.isFinite(b.createdAt)
+                ? b.createdAt
+                : Date.now(),
+          };
+        })
+        .sort((a, b) => a.order - b.order)
+        .map((b, idx) => ({ ...b, order: idx }))
+    : defaults.buttons;
+
+  return {
+    version: 1,
+    settings,
+    categories: safeCategories,
+    buttons,
+  };
+}
