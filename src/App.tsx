@@ -827,6 +827,7 @@ export default function App() {
           <SettingsModal
             isOpen={settingsModalOpen}
             settings={state.settings}
+            storageMode={auth.storageMode}
             onClose={() => setSettingsModalOpen(false)}
             onUpdateSettings={updateSettings}
             onExportJson={exportConfigJson}

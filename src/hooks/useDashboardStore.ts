@@ -98,6 +98,7 @@ export interface AdminAuthState {
   isAdmin: boolean;
   needsSetup: boolean;
   configuredViaEnv: boolean;
+  storageMode: 'redis' | 'local-file' | 'vercel-tmp';
   checking: boolean;
 }
 
@@ -119,6 +120,7 @@ export function useDashboardStore() {
     isAdmin: false,
     needsSetup: false,
     configuredViaEnv: false,
+    storageMode: 'local-file',
     checking: true,
   });
 
@@ -163,11 +165,13 @@ export function useDashboardStore() {
           isAdmin?: boolean;
           needsSetup?: boolean;
           configuredViaEnv?: boolean;
+          storageMode?: 'redis' | 'local-file' | 'vercel-tmp';
         };
         setAuth({
           isAdmin: Boolean(authJson.isAdmin),
           needsSetup: Boolean(authJson.needsSetup),
           configuredViaEnv: Boolean(authJson.configuredViaEnv),
+          storageMode: authJson.storageMode || 'local-file',
           checking: false,
         });
       } else {
@@ -320,12 +324,13 @@ export function useDashboardStore() {
           return { ok: false, error: data.error || 'Could not complete admin setup.' };
         }
         setAdminToken(data.token);
-        setAuth({
+        setAuth((prev) => ({
+          ...prev,
           isAdmin: true,
           needsSetup: false,
           configuredViaEnv: false,
           checking: false,
-        });
+        }));
         showToast('Admin password configured. Editing unlocked.');
         return { ok: true };
       } catch {

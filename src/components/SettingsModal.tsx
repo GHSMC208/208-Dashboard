@@ -5,6 +5,7 @@ import type { DashboardSettings, GridDensity, ThemeMode } from '../types/dashboa
 interface SettingsModalProps {
   isOpen: boolean;
   settings: DashboardSettings;
+  storageMode?: 'redis' | 'local-file' | 'vercel-tmp';
   onClose: () => void;
   onUpdateSettings: (partial: Partial<DashboardSettings>) => void;
   onExportJson: () => string;
@@ -15,6 +16,7 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
   settings,
+  storageMode = 'local-file',
   onClose,
   onUpdateSettings,
   onExportJson,
@@ -278,6 +280,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 Admin changes publish automatically to all ward workstations. Export a JSON file to keep a backup or clone this layout to another unit.
               </p>
             </div>
+
+            {storageMode === 'vercel-tmp' && (
+              <div className="rounded-lg border border-amber-200 dark:border-amber-900/70 bg-amber-50/70 dark:bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                Running on Vercel temporary storage. To keep edits permanently across redeployments and cold starts, connect an Upstash Redis database in Vercel (sets <code className="font-mono">UPSTASH_REDIS_REST_URL</code> and <code className="font-mono">UPSTASH_REDIS_REST_TOKEN</code>) and export a JSON backup below.
+              </div>
+            )}
 
             {importError && (
               <div
