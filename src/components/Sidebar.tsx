@@ -80,7 +80,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       document.documentElement.classList.contains('dark'));
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white/88 dark:bg-slate-950/72 border-r border-white/25 dark:border-white/10 backdrop-blur-md">
+    <div className="flex flex-col h-full bg-white/96 dark:bg-slate-950/92 lg:bg-white/88 lg:dark:bg-slate-950/72 border-r border-white/25 dark:border-white/10 backdrop-blur-md">
       {/* Unit Station Summary */}
       <div className="px-4 py-3.5 border-b border-sky-100/80 dark:border-white/10 flex items-center justify-between gap-2 bg-gradient-to-r from-sky-50/70 via-white/50 to-teal-50/60 dark:from-slate-900/70 dark:via-slate-900/50 dark:to-sky-950/40">
         <div className="min-w-0">
@@ -88,7 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             Ward 208 Station
           </div>
           {settings.stationSubtitle && (
-            <div className="text-[11px] font-medium text-sky-700 dark:text-sky-300 truncate mt-0.5">
+            <div className="text-xs lg:text-[11px] font-medium text-sky-700 dark:text-sky-300 truncate mt-0.5">
               {settings.stationSubtitle}
             </div>
           )}
@@ -97,9 +97,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           type="button"
           onClick={onCloseMobile}
           aria-label="Close navigation"
-          className="lg:hidden w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
+          className="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0"
         >
-          <X className="w-4 h-4" />
+          <X className="w-5 h-5" />
         </button>
       </div>
 
@@ -109,10 +109,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => handleSelect({ type: 'all' })}
-            className={`w-full min-h-[40px] px-3 rounded-lg flex items-center justify-between gap-2 text-sm font-medium transition-colors ${
+            className={`w-full min-h-[44px] lg:min-h-[40px] px-3 rounded-lg flex items-center justify-between gap-2 text-sm font-medium transition-colors ${
               activeView.type === 'all'
                 ? 'bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-sm shadow-sky-600/20'
-                : 'text-slate-700 hover:bg-sky-50 hover:text-sky-900 dark:text-slate-300 dark:hover:bg-slate-800/70'
+                : 'text-slate-700 hover:bg-sky-50 hover:text-sky-900 dark:text-slate-200 dark:hover:bg-slate-800/70'
             }`}
           >
             <span className="inline-flex items-center gap-2.5 truncate">
@@ -128,7 +128,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={`text-xs font-mono tabular-nums shrink-0 ${
                 activeView.type === 'all'
                   ? 'text-sky-100'
-                  : 'text-slate-400 dark:text-slate-500'
+                  : 'text-slate-400 dark:text-slate-400'
               }`}
             >
               {buttons.length}
@@ -138,10 +138,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => handleSelect({ type: 'pinned' })}
-            className={`w-full min-h-[40px] px-3 rounded-lg flex items-center justify-between gap-2 text-sm font-medium transition-colors ${
+            className={`w-full min-h-[44px] lg:min-h-[40px] px-3 rounded-lg flex items-center justify-between gap-2 text-sm font-medium transition-colors ${
               activeView.type === 'pinned'
                 ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm shadow-amber-500/20'
-                : 'text-slate-700 hover:bg-amber-50/80 hover:text-amber-900 dark:text-slate-300 dark:hover:bg-slate-800/70'
+                : 'text-slate-700 hover:bg-amber-50/80 hover:text-amber-900 dark:text-slate-200 dark:hover:bg-slate-800/70'
             }`}
           >
             <span className="inline-flex items-center gap-2.5 truncate">
@@ -157,7 +157,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               className={`text-xs font-mono tabular-nums shrink-0 ${
                 activeView.type === 'pinned'
                   ? 'text-amber-50'
-                  : 'text-slate-400 dark:text-slate-500'
+                  : 'text-slate-400 dark:text-slate-400'
               }`}
             >
               {pinnedCount}
@@ -167,10 +167,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={() => handleSelect({ type: 'recent' })}
-            className={`w-full min-h-[40px] px-3 rounded-lg flex items-center justify-between gap-2 text-sm font-medium transition-colors ${
+            className={`w-full min-h-[44px] lg:min-h-[40px] px-3 rounded-lg flex items-center justify-between gap-2 text-sm font-medium transition-colors ${
               activeView.type === 'recent'
                 ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-sm shadow-teal-600/20'
-                : 'text-slate-700 hover:bg-teal-50/80 hover:text-teal-900 dark:text-slate-300 dark:hover:bg-slate-800/70'
+                : 'text-slate-700 hover:bg-teal-50/80 hover:text-teal-900 dark:text-slate-200 dark:hover:bg-slate-800/70'
             }`}
           >
             <span className="inline-flex items-center gap-2.5 truncate">
@@ -232,7 +232,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <button
                     type="button"
                     onClick={() => handleSelect({ type: 'category', categoryId: cat.id })}
-                    className="flex-1 min-h-[38px] px-3 flex items-center justify-between gap-2 text-left text-sm font-medium min-w-0"
+                    className="flex-1 min-h-[44px] lg:min-h-[38px] px-3 flex items-center justify-between gap-2 text-left text-sm font-medium min-w-0"
                   >
                     <span className="truncate">{cat.name}</span>
                     {!(isAdmin && isCustomizing) && (
@@ -240,7 +240,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         className={`text-xs font-mono tabular-nums shrink-0 ${
                           isSelected
                             ? 'text-sky-700 dark:text-sky-300'
-                            : 'text-slate-400 dark:text-slate-500'
+                            : 'text-slate-400 dark:text-slate-400'
                         }`}
                       >
                         {count}
@@ -255,26 +255,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         onClick={() => onMoveCategory(cat.id, 'up')}
                         disabled={index === 0}
                         aria-label={`Move ${cat.name} up`}
-                        className="w-6 h-6 inline-flex items-center justify-center rounded text-slate-400 hover:text-slate-900 disabled:opacity-25 dark:hover:text-slate-100"
+                        className="w-8 h-8 lg:w-6 lg:h-6 inline-flex items-center justify-center rounded text-slate-500 hover:text-slate-900 disabled:opacity-25 dark:text-slate-300 dark:hover:text-slate-100"
                       >
-                        <ChevronUp className="w-3.5 h-3.5" />
+                        <ChevronUp className="w-4 h-4 lg:w-3.5 lg:h-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => onMoveCategory(cat.id, 'down')}
                         disabled={index === categories.length - 1}
                         aria-label={`Move ${cat.name} down`}
-                        className="w-6 h-6 inline-flex items-center justify-center rounded text-slate-400 hover:text-slate-900 disabled:opacity-25 dark:hover:text-slate-100"
+                        className="w-8 h-8 lg:w-6 lg:h-6 inline-flex items-center justify-center rounded text-slate-500 hover:text-slate-900 disabled:opacity-25 dark:text-slate-300 dark:hover:text-slate-100"
                       >
-                        <ChevronDown className="w-3.5 h-3.5" />
+                        <ChevronDown className="w-4 h-4 lg:w-3.5 lg:h-3.5" />
                       </button>
                       <button
                         type="button"
                         onClick={() => onEditCategory(cat)}
                         aria-label={`Edit ${cat.name}`}
-                        className="w-6 h-6 inline-flex items-center justify-center rounded text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                        className="w-8 h-8 lg:w-6 lg:h-6 inline-flex items-center justify-center rounded text-slate-500 hover:text-slate-900 dark:text-slate-300 dark:hover:text-slate-100"
                       >
-                        <Pencil className="w-3.5 h-3.5" />
+                        <Pencil className="w-4 h-4 lg:w-3.5 lg:h-3.5" />
                       </button>
                     </div>
                   ) : isAdmin ? (
@@ -283,7 +283,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       onClick={() => onEditCategory(cat)}
                       aria-label={`Edit ${cat.name}`}
                       title="Edit category"
-                      className="opacity-0 group-hover:opacity-100 focus:opacity-100 mr-1.5 w-7 h-7 inline-flex items-center justify-center rounded-md text-slate-400 hover:text-slate-900 hover:bg-slate-200/70 dark:hover:text-slate-100 dark:hover:bg-slate-700 transition-opacity shrink-0"
+                      className="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100 mr-1.5 w-8 h-8 lg:w-7 lg:h-7 inline-flex items-center justify-center rounded-md text-slate-500 dark:text-slate-300 hover:text-slate-900 hover:bg-slate-200/70 dark:hover:text-slate-100 dark:hover:bg-slate-700 transition-opacity shrink-0"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
@@ -308,16 +308,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             onClick={onToggleTheme}
-            className="min-h-[38px] px-2.5 rounded-lg border border-sky-200/80 dark:border-slate-700 bg-white hover:bg-sky-50 dark:bg-slate-950 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+            className="min-h-[44px] lg:min-h-[38px] px-2.5 rounded-lg border border-sky-200/80 dark:border-slate-700 bg-white hover:bg-sky-50 dark:bg-slate-950 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
           >
             {isDarkActive ? (
               <>
-                <Sun className="w-3.5 h-3.5 text-amber-500" />
+                <Sun className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-amber-500" />
                 <span>Day Mode</span>
               </>
             ) : (
               <>
-                <Moon className="w-3.5 h-3.5 text-indigo-600" />
+                <Moon className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-indigo-600" />
                 <span>Night Shift</span>
               </>
             )}
@@ -330,9 +330,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onOpenSettings();
                 onCloseMobile();
               }}
-              className="min-h-[38px] px-2.5 rounded-lg border border-sky-200/80 dark:border-slate-700 bg-white hover:bg-sky-50 dark:bg-slate-950 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              className="min-h-[44px] lg:min-h-[38px] px-2.5 rounded-lg border border-sky-200/80 dark:border-slate-700 bg-white hover:bg-sky-50 dark:bg-slate-950 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <Settings className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+              <Settings className="w-4 h-4 lg:w-3.5 lg:h-3.5 text-sky-600 dark:text-sky-400" />
               <span>Settings</span>
             </button>
           )}

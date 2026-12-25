@@ -312,14 +312,14 @@ export default function App() {
 
       {/* Full-Width Sticky Clinical Header + Live Animated ECG Waveform */}
       <div className="sticky top-0 z-30 shadow-lg shadow-slate-950/35">
-        <header className="h-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-r from-slate-950/80 via-sky-950/75 to-teal-950/80 backdrop-blur-md border-b border-white/15 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <header className="px-3 sm:px-6 lg:px-8 py-2.5 md:py-0 md:h-20 bg-gradient-to-r from-slate-950/85 via-sky-950/80 to-teal-950/85 backdrop-blur-md border-b border-white/15 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-x-2 gap-y-2 md:gap-3">
           {/* Left Zone: Mobile Menu + Prominent Hospital Logo + Video Controls */}
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 order-1">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden w-10 h-10 -ml-1.5 inline-flex items-center justify-center rounded-lg text-sky-100 hover:bg-white/10 transition-colors shrink-0"
+              className="lg:hidden w-11 h-11 -ml-1 inline-flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white transition-colors shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
@@ -333,49 +333,49 @@ export default function App() {
               <img
                 src={HOSPITAL_LOGO_SRC}
                 alt="Government Hospitals"
-                className="h-11 sm:h-14 w-auto object-contain block"
+                className="h-10 sm:h-12 md:h-14 w-auto object-contain block"
               />
             </button>
 
-            <div className="hidden sm:flex items-center gap-1.5 shrink-0">
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setVideoPlaying((p) => !p)}
                 aria-label={videoPlaying ? 'Pause background video' : 'Play background video'}
                 title={videoPlaying ? 'Pause background video' : 'Play background video'}
-                className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-sky-100 hover:text-white transition-colors shrink-0"
+                className="w-9 h-9 md:w-8 md:h-8 inline-flex items-center justify-center rounded-lg bg-white/12 hover:bg-white/20 border border-white/20 text-sky-100 hover:text-white transition-colors shrink-0"
               >
-                {videoPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                {videoPlaying ? <Pause className="w-4 h-4 md:w-3.5 md:h-3.5" /> : <Play className="w-4 h-4 md:w-3.5 md:h-3.5" />}
               </button>
               <button
                 type="button"
                 onClick={() => setVideoMuted((m) => !m)}
                 aria-label={videoMuted ? 'Unmute background video' : 'Mute background video'}
                 title={videoMuted ? 'Unmute background video' : 'Mute background video'}
-                className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-sky-100 hover:text-white transition-colors shrink-0"
+                className="w-9 h-9 md:w-8 md:h-8 inline-flex items-center justify-center rounded-lg bg-white/12 hover:bg-white/20 border border-white/20 text-sky-100 hover:text-white transition-colors shrink-0"
               >
                 {videoMuted ? (
-                  <VolumeX className="w-3.5 h-3.5" />
+                  <VolumeX className="w-4 h-4 md:w-3.5 md:h-3.5" />
                 ) : (
-                  <Volume2 className="w-3.5 h-3.5" />
+                  <Volume2 className="w-4 h-4 md:w-3.5 md:h-3.5" />
                 )}
               </button>
             </div>
           </div>
 
-          {/* Center Zone: ALWAYS Large Centered Application Title */}
-          <div className="text-center px-2 min-w-0">
+          {/* Center Zone: ALWAYS Large Centered Application Title (Full-width centered row on mobile, center column on md+) */}
+          <div className="col-span-2 md:col-span-1 order-3 md:order-2 text-center px-1 min-w-0 pt-0.5 md:pt-0 border-t border-white/10 md:border-t-0">
             <button
               type="button"
               onClick={() => setActiveView({ type: 'all' })}
-              className="font-display text-lg sm:text-2xl lg:text-[30px] font-bold tracking-tight text-white drop-shadow-sm hover:text-sky-100 transition-colors leading-none whitespace-nowrap truncate max-w-[46vw] sm:max-w-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded-md px-1 py-0.5"
+              className="font-display text-xl sm:text-2xl lg:text-[30px] font-bold tracking-tight text-white drop-shadow-sm hover:text-sky-100 transition-colors leading-tight whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded-md px-1 py-0.5"
             >
               {APP_DISPLAY_TITLE}
             </button>
           </div>
 
           {/* Right Zone: Admin Sign-In or Admin Editing Controls */}
-          <div className="flex items-center justify-end gap-2 shrink-0">
+          <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0 order-2 md:order-3">
             {isAdmin ? (
               <>
                 {isSaving && (
@@ -388,7 +388,8 @@ export default function App() {
                   type="button"
                   onClick={() => setIsCustomizing((v) => !v)}
                   aria-pressed={isCustomizing}
-                  className={`min-h-[38px] px-3 rounded-lg text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
+                  aria-label={isCustomizing ? 'Finish customizing' : 'Customize layout'}
+                  className={`min-h-[40px] md:min-h-[38px] px-2.5 sm:px-3 rounded-lg text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                     isCustomizing
                       ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
                       : 'bg-white/15 hover:bg-white/25 text-white border border-white/20'
@@ -410,7 +411,8 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => openAddButtonModal()}
-                  className="min-h-[38px] px-3.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 shadow-sm"
+                  aria-label="Add application"
+                  className="min-h-[40px] md:min-h-[38px] px-3 sm:px-3.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 shadow-sm"
                 >
                   <Plus className="w-4 h-4" />
                   <span className="hidden sm:inline">Add App</span>
@@ -421,7 +423,7 @@ export default function App() {
                   onClick={() => void logoutAdmin()}
                   title="Sign out of Admin mode"
                   aria-label="Sign out of Admin mode"
-                  className="min-h-[38px] px-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium text-sky-100 hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[40px] md:min-h-[38px] px-2.5 rounded-lg bg-white/12 hover:bg-white/20 border border-white/20 text-xs font-medium text-sky-100 hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
                 >
                   <LogOut className="w-4 h-4" />
                   <span className="hidden xl:inline">Sign Out</span>
@@ -431,9 +433,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setAdminModalOpen(true)}
-                className="min-h-[38px] px-3.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-medium text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[40px] md:min-h-[38px] px-3 sm:px-3.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-medium text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
               >
-                <Lock className="w-3.5 h-3.5 text-sky-200" />
+                <Lock className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-sky-200" />
                 <span className="hidden sm:inline">
                   {auth.needsSetup ? 'Admin Setup' : 'Admin Sign In'}
                 </span>
@@ -527,11 +529,11 @@ export default function App() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
               {/* Live Search */}
               <div className="relative w-full sm:w-64">
                 <Search
-                  className="w-4 h-4 text-emerald-300/90 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-emerald-300/90 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -541,25 +543,25 @@ export default function App() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search apps or URLs..."
                   aria-label="Search CCU Ward applications"
-                  className="w-full min-h-[40px] pl-9 pr-8 text-sm rounded-lg border border-white/20 bg-slate-950/60 backdrop-blur-md text-white placeholder:text-sky-200/70 focus:outline-none focus:ring-2 focus:ring-emerald-400/70 shadow-sm"
+                  className="w-full min-h-[44px] sm:min-h-[40px] pl-10 pr-9 text-base sm:text-sm rounded-lg border border-white/25 bg-slate-950/68 backdrop-blur-md text-white placeholder:text-sky-200/75 focus:outline-none focus:ring-2 focus:ring-emerald-400/70 shadow-sm"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 inline-flex items-center justify-center rounded text-sky-200 hover:text-white"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 inline-flex items-center justify-center rounded text-sky-200 hover:text-white"
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-4 h-4" />
                   </button>
                 )}
               </div>
 
-              {/* Local Workstation Density Segmented Control */}
+              {/* Local Workstation Density Segmented Control (available on mobile & desktop) */}
               <div
                 role="group"
                 aria-label="Button size density"
-                className="hidden sm:flex items-center gap-0.5 p-1 rounded-lg bg-slate-950/60 backdrop-blur-md border border-white/20"
+                className="flex w-full sm:w-auto items-center gap-0.5 p-1 rounded-lg bg-slate-950/68 backdrop-blur-md border border-white/25"
               >
                 {(
                   [
@@ -572,10 +574,10 @@ export default function App() {
                     key={d.id}
                     type="button"
                     onClick={() => setLocalDensity(d.id)}
-                    className={`min-h-[32px] px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                    className={`flex-1 sm:flex-initial min-h-[36px] sm:min-h-[32px] px-3 sm:px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       state.settings.density === d.id
                         ? 'bg-sky-500 text-white shadow-xs'
-                        : 'text-sky-100/80 hover:text-white'
+                        : 'text-sky-100/85 hover:text-white'
                     }`}
                   >
                     {d.label}
@@ -943,7 +945,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-sky-700/40 bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 shadow-xl flex items-center gap-3"
+          className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 z-50 sm:max-w-sm rounded-xl border border-sky-500/40 bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur-md text-white px-4 py-3 shadow-xl flex items-center justify-between gap-3"
         >
           <span className="text-sm leading-snug">{toast.message}</span>
           {toast.undoAction && isAdmin && (

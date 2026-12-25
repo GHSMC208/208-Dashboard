@@ -148,22 +148,22 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/60 backdrop-blur-[2px]"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
       aria-labelledby="button-editor-title"
     >
       <div
-        className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden"
+        className="w-full max-w-2xl max-h-[92dvh] flex flex-col rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
           <div>
             <h2
               id="button-editor-title"
-              className="text-lg font-semibold text-slate-900 dark:text-slate-100"
+              className="text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-100"
             >
               {editingButton ? 'Customize Application Button' : 'Add Linked Application Button'}
             </h2>
@@ -175,14 +175,14 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="w-10 h-10 inline-flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Form Body */}
-        <form id="button-editor-form" onSubmit={handleSubmit} className="overflow-y-auto px-6 py-5 space-y-6">
+        <form id="button-editor-form" onSubmit={handleSubmit} className="overflow-y-auto px-4 sm:px-6 py-5 space-y-6">
           {/* Live Preview Stage */}
           <div className="rounded-xl bg-slate-50 dark:bg-slate-950 p-4 border border-slate-200/80 dark:border-slate-800">
             <div className="flex items-center justify-between mb-2.5">
@@ -236,7 +236,7 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
                   if (errorMessage) setErrorMessage('');
                 }}
                 placeholder="e.g., Central Telemetry Viewer"
-                className="w-full min-h-[40px] px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
             </div>
 
@@ -257,7 +257,7 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
                   if (errorMessage) setErrorMessage('');
                 }}
                 placeholder="https://ehr.hospital.local or mdcalc.com"
-                className="w-full min-h-[40px] px-3 py-2 text-sm font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-base sm:text-sm font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
             </div>
           </div>
@@ -276,7 +276,7 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Brief summary shown below the title (e.g., 12-lead ECG archive & waveforms)"
-              className="w-full min-h-[40px] px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
             />
           </div>
 
@@ -314,12 +314,12 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
                       }
                     }}
                     placeholder="Category name..."
-                    className="flex-1 min-h-[40px] px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    className="flex-1 min-h-[44px] sm:min-h-[40px] px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
                   />
                   <button
                     type="button"
                     onClick={handleCreateInlineCategory}
-                    className="min-h-[40px] px-3.5 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500 whitespace-nowrap shrink-0"
+                    className="min-h-[44px] sm:min-h-[40px] px-3.5 rounded-lg text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 dark:bg-sky-600 dark:hover:bg-sky-500 whitespace-nowrap shrink-0"
                   >
                     Create
                   </button>
@@ -329,7 +329,7 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
                   id="btn-category"
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
-                  className="w-full min-h-[40px] px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
                 >
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
@@ -354,7 +354,7 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
                 value={accessNote}
                 onChange={(e) => setAccessNote(e.target.value)}
                 placeholder="e.g., Intranet, VPN, SSO, Bedside PC"
-                className="w-full min-h-[40px] px-3 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
               />
             </div>
           </div>
@@ -425,13 +425,13 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
                     title={theme.label}
                     aria-label={`Select ${theme.label} color`}
                     aria-pressed={selected}
-                    className={`min-h-[40px] rounded-lg border flex flex-col items-center justify-center gap-1 transition-colors ${
+                    className={`min-h-[44px] sm:min-h-[40px] rounded-lg border flex flex-col items-center justify-center gap-1 transition-colors ${
                       selected
                         ? 'border-slate-900 dark:border-white bg-slate-100 dark:bg-slate-800'
                         : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                     }`}
                   >
-                    <span className={`w-4 h-4 rounded-full ${theme.swatch}`} />
+                    <span className={`w-5 h-5 sm:w-4 sm:h-4 rounded-full ${theme.swatch}`} />
                   </button>
                 );
               })}
@@ -446,7 +446,7 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
               </span>
               <div className="relative w-full sm:w-52">
                 <Search
-                  className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -455,11 +455,11 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
                   onChange={(e) => setIconSearch(e.target.value)}
                   placeholder="Filter icons..."
                   aria-label="Filter icons"
-                  className="w-full h-8 pl-8 pr-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  className="w-full min-h-[40px] sm:min-h-[32px] pl-8 pr-2.5 text-base sm:text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
                 />
               </div>
             </div>
-            <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 max-h-44 overflow-y-auto p-1 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/70 dark:bg-slate-950/60">
+            <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5 max-h-48 overflow-y-auto p-1.5 border border-slate-200 dark:border-slate-800 rounded-xl bg-slate-50/70 dark:bg-slate-950/60">
               {filteredIcons.map((opt) => {
                 const isSelected = icon === opt.name;
                 return (
@@ -469,13 +469,13 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
                     onClick={() => setIcon(opt.name)}
                     title={opt.label}
                     aria-pressed={isSelected}
-                    className={`min-h-[48px] px-1.5 py-2 rounded-lg flex flex-col items-center justify-center gap-1 text-[11px] transition-colors ${
+                    className={`min-h-[54px] sm:min-h-[48px] px-1.5 py-2 rounded-lg flex flex-col items-center justify-center gap-1 text-[11px] transition-colors ${
                       isSelected
-                        ? 'bg-sky-600 text-white'
-                        : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800'
+                        ? 'bg-sky-600 text-white shadow-xs'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800'
                     }`}
                   >
-                    <AppIcon name={opt.name} className="w-4 h-4 shrink-0" />
+                    <AppIcon name={opt.name} className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" />
                     <span className="truncate max-w-full leading-tight">
                       {opt.label.split(' ')[0]}
                     </span>
@@ -487,7 +487,7 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
         </form>
 
         {/* Sticky Footer */}
-        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90 shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 px-4 sm:px-6 py-3.5 sm:py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/90 shrink-0">
           <div>
             {editingButton && onDelete && (
               confirmDelete ? (
@@ -498,14 +498,14 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
                       onDelete(editingButton.id);
                       onClose();
                     }}
-                    className="min-h-[40px] px-3.5 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-700 transition-colors whitespace-nowrap"
+                    className="min-h-[44px] sm:min-h-[40px] px-3.5 rounded-lg text-xs font-medium bg-red-600 text-white hover:bg-red-700 transition-colors whitespace-nowrap"
                   >
                     Confirm Delete
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
-                    className="min-h-[40px] px-3 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 whitespace-nowrap"
+                    className="min-h-[44px] sm:min-h-[40px] px-3 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 whitespace-nowrap"
                   >
                     Keep
                   </button>
@@ -514,7 +514,7 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className="min-h-[40px] px-3 inline-flex items-center gap-1.5 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors whitespace-nowrap"
+                  className="min-h-[44px] sm:min-h-[40px] px-3 inline-flex items-center gap-1.5 rounded-lg text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors whitespace-nowrap"
                 >
                   <Trash2 className="w-4 h-4" />
                   <span>Delete</span>
@@ -523,18 +523,18 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 ml-auto">
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[40px] px-4 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-[40px] px-4 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
             >
               Cancel
             </button>
             <button
               type="submit"
               form="button-editor-form"
-              className="min-h-[40px] px-5 rounded-lg text-sm font-medium bg-sky-700 hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white transition-colors whitespace-nowrap"
+              className="min-h-[44px] sm:min-h-[40px] px-5 rounded-lg text-sm font-medium bg-sky-700 hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white transition-colors whitespace-nowrap"
             >
               {editingButton ? 'Save Changes' : 'Add Button'}
             </button>

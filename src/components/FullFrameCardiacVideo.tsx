@@ -37,7 +37,7 @@ export const FullFrameCardiacVideo: React.FC<FullFrameCardiacVideoProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-0 overflow-hidden bg-slate-950 pointer-events-none select-none"
+      className="fixed inset-0 h-[100dvh] w-full z-0 overflow-hidden bg-slate-950 pointer-events-none select-none"
       aria-hidden="true"
     >
       <video
@@ -50,8 +50,8 @@ export const FullFrameCardiacVideo: React.FC<FullFrameCardiacVideoProps> = ({
         playsInline
         preload="auto"
       />
-      {/* Subtle measured clinical scrim: keeps full-frame monitor vivid while ensuring WCAG AA contrast */}
-      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/55 via-slate-950/20 to-slate-950/55" />
+      {/* Subtle measured clinical scrim: keeps full-frame monitor vivid while ensuring crisp text contrast on mobile and desktop */}
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/25 to-slate-950/60" />
     </div>
   );
 };

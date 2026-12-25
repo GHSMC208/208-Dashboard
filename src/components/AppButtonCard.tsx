@@ -76,19 +76,19 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
     density === 'compact' ? 'p-3.5' : density === 'touch' ? 'p-5' : 'p-4';
   const iconBoxClass =
     density === 'compact'
-      ? 'w-9 h-9 rounded-lg'
+      ? 'w-10 h-10 sm:w-9 sm:h-9 rounded-lg'
       : density === 'touch'
         ? 'w-12 h-12 rounded-xl'
-        : 'w-10 h-10 rounded-lg';
+        : 'w-11 h-11 sm:w-10 sm:h-10 rounded-xl sm:rounded-lg';
   const iconSizeClass =
     density === 'compact'
-      ? 'w-4 h-4'
+      ? 'w-5 h-5 sm:w-4 sm:h-4'
       : density === 'touch'
         ? 'w-6 h-6'
         : 'w-5 h-5';
   const titleClass =
     density === 'compact'
-      ? 'text-sm font-semibold'
+      ? 'text-[15px] sm:text-sm font-semibold'
       : density === 'touch'
         ? 'text-base font-semibold'
         : 'text-[15px] font-semibold';
@@ -274,7 +274,7 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
               theme.focusRing,
             ].join(' ')}
           >
-            <div className={`flex items-start gap-3.5 ${isAdmin ? 'pr-20' : 'pr-10'}`}>
+            <div className={`flex items-start gap-3.5 ${isAdmin ? 'pr-28 sm:pr-24' : 'pr-14 sm:pr-10'}`}>
               <div
                 className={`${iconBoxClass} ${theme.iconBg} ${theme.iconText} flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.03]`}
               >
@@ -282,18 +282,18 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
               </div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <h3 className={`${titleClass} text-slate-900 dark:text-slate-100 truncate`}>
+                  <h3 className={`${titleClass} text-slate-900 dark:text-white truncate`}>
                     {item.title}
                   </h3>
                   <ArrowUpRight
-                    className={`w-4 h-4 shrink-0 text-slate-400 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${theme.subtleAccentText} opacity-60 group-hover:opacity-100`}
+                    className={`w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${theme.subtleAccentText} opacity-80 group-hover:opacity-100`}
                     aria-hidden="true"
                   />
                 </div>
                 {item.description && (
                   <p
-                    className={`mt-1 text-slate-600 dark:text-slate-400 leading-relaxed ${
-                      density === 'compact' ? 'text-xs line-clamp-1' : 'text-xs line-clamp-2'
+                    className={`mt-1 text-slate-700 dark:text-slate-300 leading-relaxed ${
+                      density === 'compact' ? 'text-[13px] sm:text-xs line-clamp-1' : 'text-[13px] sm:text-xs line-clamp-2'
                     }`}
                   >
                     {item.description}
@@ -303,7 +303,7 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
             </div>
 
             {metadataParts.length > 0 && (
-              <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 text-[12px] text-slate-500 dark:text-slate-400">
+              <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200/70 dark:border-slate-700/70 text-[12px] text-slate-600 dark:text-slate-300">
                 <div className="flex items-center gap-1.5 min-w-0 truncate">
                   {metadataParts.map((part, index) => (
                     <React.Fragment key={`${part}-${index}`}>
@@ -322,16 +322,16 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
             )}
           </a>
 
-          {/* Sibling Quick Controls (valid DOM, never nested inside <a>) */}
-          <div className="absolute top-3.5 right-3 z-10 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150">
+          {/* Sibling Quick Controls (always clear & tappable on mobile touchscreens; hover-reveal on desktop) */}
+          <div className="absolute top-3 right-2.5 sm:top-3.5 sm:right-3 z-10 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-150">
             <button
               type="button"
               onClick={handleCopy}
               aria-label={`Copy URL for ${item.title}`}
               title="Copy link URL"
-              className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-white/80 dark:bg-slate-900/80 text-slate-500 hover:text-slate-900 hover:bg-white dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg bg-white/95 dark:bg-slate-800/95 border border-slate-200/80 dark:border-slate-700 shadow-xs text-slate-600 dark:text-slate-200 hover:text-slate-900 hover:bg-white dark:hover:text-white dark:hover:bg-slate-700 transition-colors"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
+              {copied ? <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4 sm:w-3.5 sm:h-3.5" />}
             </button>
             {isAdmin && (
               <>
@@ -343,13 +343,13 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
                   }}
                   aria-label={item.pinned ? `Unpin ${item.title}` : `Pin ${item.title}`}
                   title={item.pinned ? 'Unpin' : 'Pin to Quick Access'}
-                  className={`w-8 h-8 inline-flex items-center justify-center rounded-lg transition-colors ${
+                  className={`w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg border shadow-xs transition-colors ${
                     item.pinned
-                      ? 'text-sky-600 dark:text-sky-400 bg-sky-50/90 dark:bg-sky-950/70'
-                      : 'bg-white/80 dark:bg-slate-900/80 text-slate-500 hover:text-slate-900 hover:bg-white dark:hover:text-slate-100 dark:hover:bg-slate-800'
+                      ? 'border-sky-300 dark:border-sky-600 text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/90'
+                      : 'border-slate-200/80 dark:border-slate-700 bg-white/95 dark:bg-slate-800/95 text-slate-600 dark:text-slate-200 hover:text-slate-900 hover:bg-white dark:hover:text-white dark:hover:bg-slate-700'
                   }`}
                 >
-                  <Pin className="w-3.5 h-3.5" />
+                  <Pin className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 </button>
                 <button
                   type="button"
@@ -359,9 +359,9 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
                   }}
                   aria-label={`Edit ${item.title}`}
                   title="Edit button"
-                  className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-white/80 dark:bg-slate-900/80 text-slate-500 hover:text-slate-900 hover:bg-white dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg bg-white/95 dark:bg-slate-800/95 border border-slate-200/80 dark:border-slate-700 shadow-xs text-slate-600 dark:text-slate-200 hover:text-slate-900 hover:bg-white dark:hover:text-white dark:hover:bg-slate-700 transition-colors"
                 >
-                  <Pencil className="w-3.5 h-3.5" />
+                  <Pencil className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
                 </button>
               </>
             )}
@@ -369,7 +369,9 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
 
           {item.pinned && (
             <div
-              className={`pointer-events-none absolute top-4 right-3.5 ${theme.subtleAccentText} opacity-80 group-hover:opacity-0 group-focus-within:opacity-0 transition-opacity duration-150`}
+              className={`pointer-events-none absolute top-4 ${
+                isAdmin ? 'hidden sm:block right-3.5' : 'right-13 sm:right-3.5'
+              } ${theme.subtleAccentText} opacity-85 sm:group-hover:opacity-0 sm:group-focus-within:opacity-0 transition-opacity duration-150`}
               aria-hidden="true"
             >
               <Pin className="w-3.5 h-3.5" />

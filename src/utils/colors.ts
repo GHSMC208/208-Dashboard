@@ -22,8 +22,8 @@ export const COLOR_THEMES: Record<AccentColor, ColorThemeConfig> = {
     iconBg: 'bg-gradient-to-br from-sky-500 to-blue-600 shadow-sm shadow-sky-500/30',
     iconText: 'text-white',
     cardBg:
-      'bg-gradient-to-br from-white/92 via-white/88 to-sky-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-sky-950/75 backdrop-blur-md',
-    cardBorder: 'border-sky-200/85 dark:border-sky-500/35',
+      'bg-gradient-to-br from-white/95 via-white/92 to-sky-50/92 dark:from-slate-900/88 dark:via-slate-900/85 dark:to-sky-950/82 backdrop-blur-md',
+    cardBorder: 'border-sky-200/90 dark:border-sky-500/40',
     cardHoverBorder:
       'hover:border-sky-400 dark:hover:border-sky-400 hover:shadow-lg hover:shadow-sky-500/20',
     focusRing: 'focus-visible:ring-sky-500',
@@ -37,8 +37,8 @@ export const COLOR_THEMES: Record<AccentColor, ColorThemeConfig> = {
     iconBg: 'bg-gradient-to-br from-teal-500 to-cyan-600 shadow-sm shadow-teal-500/30',
     iconText: 'text-white',
     cardBg:
-      'bg-gradient-to-br from-white/92 via-white/88 to-teal-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-teal-950/75 backdrop-blur-md',
-    cardBorder: 'border-teal-200/85 dark:border-teal-500/35',
+      'bg-gradient-to-br from-white/95 via-white/92 to-teal-50/92 dark:from-slate-900/88 dark:via-slate-900/85 dark:to-teal-950/82 backdrop-blur-md',
+    cardBorder: 'border-teal-200/90 dark:border-teal-500/40',
     cardHoverBorder:
       'hover:border-teal-400 dark:hover:border-teal-400 hover:shadow-lg hover:shadow-teal-500/20',
     focusRing: 'focus-visible:ring-teal-500',
@@ -52,8 +52,8 @@ export const COLOR_THEMES: Record<AccentColor, ColorThemeConfig> = {
     iconBg: 'bg-gradient-to-br from-emerald-500 to-green-600 shadow-sm shadow-emerald-500/30',
     iconText: 'text-white',
     cardBg:
-      'bg-gradient-to-br from-white/92 via-white/88 to-emerald-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-emerald-950/75 backdrop-blur-md',
-    cardBorder: 'border-emerald-200/85 dark:border-emerald-500/35',
+      'bg-gradient-to-br from-white/95 via-white/92 to-emerald-50/92 dark:from-slate-900/88 dark:via-slate-900/85 dark:to-emerald-950/82 backdrop-blur-md',
+    cardBorder: 'border-emerald-200/90 dark:border-emerald-500/40',
     cardHoverBorder:
       'hover:border-emerald-400 dark:hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-500/20',
     focusRing: 'focus-visible:ring-emerald-500',
@@ -67,8 +67,8 @@ export const COLOR_THEMES: Record<AccentColor, ColorThemeConfig> = {
     iconBg: 'bg-gradient-to-br from-amber-500 to-orange-600 shadow-sm shadow-amber-500/30',
     iconText: 'text-white',
     cardBg:
-      'bg-gradient-to-br from-white/92 via-white/88 to-amber-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-amber-950/70 backdrop-blur-md',
-    cardBorder: 'border-amber-200/85 dark:border-amber-500/35',
+      'bg-gradient-to-br from-white/95 via-white/92 to-amber-50/92 dark:from-slate-900/88 dark:via-slate-900/85 dark:to-amber-950/78 backdrop-blur-md',
+    cardBorder: 'border-amber-200/90 dark:border-amber-500/40',
     cardHoverBorder:
       'hover:border-amber-400 dark:hover:border-amber-400 hover:shadow-lg hover:shadow-amber-500/20',
     focusRing: 'focus-visible:ring-amber-500',
@@ -82,8 +82,8 @@ export const COLOR_THEMES: Record<AccentColor, ColorThemeConfig> = {
     iconBg: 'bg-gradient-to-br from-rose-500 to-red-600 shadow-sm shadow-rose-500/30',
     iconText: 'text-white',
     cardBg:
-      'bg-gradient-to-br from-white/92 via-white/88 to-rose-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-rose-950/75 backdrop-blur-md',
-    cardBorder: 'border-rose-200/85 dark:border-rose-500/35',
+      'bg-gradient-to-br from-white/95 via-white/92 to-rose-50/92 dark:from-slate-900/88 dark:via-slate-900/85 dark:to-rose-950/82 backdrop-blur-md',
+    cardBorder: 'border-rose-200/90 dark:border-rose-500/40',
     cardHoverBorder:
       'hover:border-rose-400 dark:hover:border-rose-400 hover:shadow-lg hover:shadow-rose-500/20',
     focusRing: 'focus-visible:ring-rose-500',
@@ -97,8 +97,8 @@ export const COLOR_THEMES: Record<AccentColor, ColorThemeConfig> = {
     iconBg: 'bg-gradient-to-br from-indigo-500 to-blue-700 shadow-sm shadow-indigo-500/30',
     iconText: 'text-white',
     cardBg:
-      'bg-gradient-to-br from-white/92 via-white/88 to-indigo-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-indigo-950/75 backdrop-blur-md',
-    cardBorder: 'border-indigo-200/85 dark:border-indigo-500/35',
+      'bg-gradient-to-br from-white/95 via-white/92 to-indigo-50/92 dark:from-slate-900/88 dark:via-slate-900/85 dark:to-indigo-950/82 backdrop-blur-md',
+    cardBorder: 'border-indigo-200/90 dark:border-indigo-500/40',
     cardHoverBorder:
       'hover:border-indigo-400 dark:hover:border-indigo-400 hover:shadow-lg hover:shadow-indigo-500/20',
     focusRing: 'focus-visible:ring-indigo-500',
@@ -112,8 +112,8 @@ export const COLOR_THEMES: Record<AccentColor, ColorThemeConfig> = {
     iconBg: 'bg-gradient-to-br from-violet-500 to-purple-600 shadow-sm shadow-violet-500/30',
     iconText: 'text-white',
     cardBg:
-      'bg-gradient-to-br from-white/92 via-white/88 to-violet-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-violet-950/75 backdrop-blur-md',
-    cardBorder: 'border-violet-200/85 dark:border-violet-500/35',
+      'bg-gradient-to-br from-white/95 via-white/92 to-violet-50/92 dark:from-slate-900/88 dark:via-slate-900/85 dark:to-violet-950/82 backdrop-blur-md',
+    cardBorder: 'border-violet-200/90 dark:border-violet-500/40',
     cardHoverBorder:
       'hover:border-violet-400 dark:hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/20',
     focusRing: 'focus-visible:ring-violet-500',
@@ -127,8 +127,8 @@ export const COLOR_THEMES: Record<AccentColor, ColorThemeConfig> = {
     iconBg: 'bg-gradient-to-br from-slate-600 to-slate-800 shadow-sm shadow-slate-500/25',
     iconText: 'text-white',
     cardBg:
-      'bg-gradient-to-br from-white/92 via-white/88 to-slate-100/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-slate-800/75 backdrop-blur-md',
-    cardBorder: 'border-slate-200/85 dark:border-slate-600/40',
+      'bg-gradient-to-br from-white/95 via-white/92 to-slate-100/92 dark:from-slate-900/88 dark:via-slate-900/85 dark:to-slate-800/82 backdrop-blur-md',
+    cardBorder: 'border-slate-200/90 dark:border-slate-600/45',
     cardHoverBorder:
       'hover:border-slate-400 dark:hover:border-slate-400 hover:shadow-lg hover:shadow-slate-500/20',
     focusRing: 'focus-visible:ring-slate-500',

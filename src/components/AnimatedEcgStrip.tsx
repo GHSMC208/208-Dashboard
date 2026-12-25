@@ -46,13 +46,13 @@ export const AnimatedEcgStrip: React.FC<AnimatedEcgStripProps> = ({ className = 
 
     let width = 0;
     let height = 0;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = Math.min(window.devicePixelRatio || 1, 3);
 
     const resize = () => {
       const rect = container.getBoundingClientRect();
       width = Math.max(200, Math.floor(rect.width));
-      height = Math.max(32, Math.floor(rect.height));
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      height = Math.max(30, Math.floor(rect.height));
+      dpr = Math.min(window.devicePixelRatio || 1, 3);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       canvas.style.width = `${width}px`;
@@ -209,7 +209,7 @@ export const AnimatedEcgStrip: React.FC<AnimatedEcgStripProps> = ({ className = 
     <div
       ref={containerRef}
       aria-hidden="true"
-      className={`relative w-full h-9 overflow-hidden bg-slate-950/55 backdrop-blur-xs border-b border-sky-400/20 select-none ${className}`}
+      className={`relative w-full h-8 sm:h-9 overflow-hidden bg-slate-950/60 backdrop-blur-xs border-b border-sky-400/25 select-none ${className}`}
     >
       <canvas ref={canvasRef} className="block w-full h-full" />
     </div>
