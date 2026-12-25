@@ -46,10 +46,13 @@ export const AnimatedEcgStrip: React.FC<AnimatedEcgStripProps> = ({ className = 
 
     let width = 0;
     let height = 0;
+    let isVisible = false;
     let dpr = Math.min(window.devicePixelRatio || 1, 3);
 
     const resize = () => {
       const rect = container.getBoundingClientRect();
+      isVisible = rect.width > 0 && rect.height > 0;
+      if (!isVisible) return;
       width = Math.max(200, Math.floor(rect.width));
       height = Math.max(30, Math.floor(rect.height));
       dpr = Math.min(window.devicePixelRatio || 1, 3);
@@ -132,6 +135,10 @@ export const AnimatedEcgStrip: React.FC<AnimatedEcgStripProps> = ({ className = 
     let startTime = performance.now();
 
     const drawFrame = (now: number) => {
+      if (!isVisible) {
+        animationId = window.requestAnimationFrame(drawFrame);
+        return;
+      }
       const elapsedSec = (now - startTime) / 1000;
       const headX = (elapsedSec * speedPxPerSec) % width;
 

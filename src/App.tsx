@@ -445,8 +445,8 @@ export default function App() {
           </div>
         </header>
 
-        {/* Animated Lead II ECG Strip */}
-        <AnimatedEcgStrip />
+        {/* Animated Lead II ECG Strip (hidden on mobile to keep header compact) */}
+        <AnimatedEcgStrip className="hidden md:block" />
       </div>
 
       {/* Workspace Body: Sidebar + Main Content */}
