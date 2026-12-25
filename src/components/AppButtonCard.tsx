@@ -14,7 +14,7 @@ import {
 import type { AppLinkItem, GridDensity } from '../types/dashboard';
 import { COLOR_THEMES } from '../utils/colors';
 import { AppIcon } from '../utils/icons';
-import { formatRelativeTime, getDisplayHost, normalizeAppUrl } from '../utils/url';
+import { getDisplayHost, normalizeAppUrl } from '../utils/url';
 
 interface AppButtonCardProps {
   item: AppLinkItem;
@@ -302,7 +302,7 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
               </div>
             </div>
 
-            {(metadataParts.length > 0 || item.lastOpenedAt) && (
+            {metadataParts.length > 0 && (
               <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 text-[12px] text-slate-500 dark:text-slate-400">
                 <div className="flex items-center gap-1.5 min-w-0 truncate">
                   {metadataParts.map((part, index) => (
@@ -318,11 +318,6 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
                     </React.Fragment>
                   ))}
                 </div>
-                {item.lastOpenedAt && (
-                  <span className="text-[11px] font-mono tabular-nums text-slate-400 dark:text-slate-500 whitespace-nowrap shrink-0">
-                    {formatRelativeTime(item.lastOpenedAt)}
-                  </span>
-                )}
               </div>
             )}
           </a>
