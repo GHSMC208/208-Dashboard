@@ -22,6 +22,8 @@ import { AppButtonCard } from './components/AppButtonCard';
 import { ButtonEditorModal } from './components/ButtonEditorModal';
 import { CategoryModal } from './components/CategoryModal';
 import { FullFrameCardiacVideo } from './components/FullFrameCardiacVideo';
+import { OfflineIndicator } from './components/OfflineIndicator';
+import { PWAInstallButton } from './components/PWAInstallButton';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
 import { useDashboardStore, type ButtonInput } from './hooks/useDashboardStore';
@@ -374,8 +376,11 @@ export default function App() {
             </button>
           </div>
 
-          {/* Right Zone: Admin Sign-In or Admin Editing Controls */}
+          {/* Right Zone: Mobile/PWA Install + Admin Sign-In or Admin Editing Controls */}
           <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0 order-2 md:order-3">
+            <div className={isAdmin ? 'hidden md:block' : 'block'}>
+              <PWAInstallButton variant="header" />
+            </div>
             {isAdmin ? (
               <>
                 {isSaving && (
@@ -971,6 +976,8 @@ export default function App() {
           </button>
         </div>
       )}
+      {/* Offline Connectivity Banner */}
+      <OfflineIndicator />
     </div>
   );
 }

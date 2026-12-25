@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ActiveView, AppCategory, AppLinkItem, DashboardSettings } from '../types/dashboard';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface SidebarProps {
   settings: DashboardSettings;
@@ -303,6 +304,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </span>
           <span className="text-xs font-medium text-sky-200/80 truncate">{dateString}</span>
         </div>
+
+        <PWAInstallButton variant="sidebar" onAfterClick={onCloseMobile} />
 
         <div className={`grid gap-1.5 ${isAdmin ? 'grid-cols-2' : 'grid-cols-1'}`}>
           <button
