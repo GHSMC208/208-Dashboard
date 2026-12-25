@@ -6,91 +6,134 @@ export interface ColorThemeConfig {
   swatch: string;
   iconBg: string;
   iconText: string;
+  cardBg: string;
+  cardBorder: string;
   cardHoverBorder: string;
   focusRing: string;
   subtleAccentText: string;
+  topAccentBar: string;
 }
 
 export const COLOR_THEMES: Record<AccentColor, ColorThemeConfig> = {
   sky: {
     id: 'sky',
     label: 'Clinical Blue',
-    swatch: 'bg-sky-600',
-    iconBg: 'bg-sky-50 dark:bg-sky-950/60',
-    iconText: 'text-sky-700 dark:text-sky-300',
-    cardHoverBorder: 'hover:border-sky-300 dark:hover:border-sky-700',
+    swatch: 'bg-sky-500',
+    iconBg: 'bg-gradient-to-br from-sky-500 to-blue-600 shadow-sm shadow-sky-500/30',
+    iconText: 'text-white',
+    cardBg:
+      'bg-gradient-to-br from-white/92 via-white/88 to-sky-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-sky-950/75 backdrop-blur-md',
+    cardBorder: 'border-sky-200/85 dark:border-sky-500/35',
+    cardHoverBorder:
+      'hover:border-sky-400 dark:hover:border-sky-400 hover:shadow-lg hover:shadow-sky-500/20',
     focusRing: 'focus-visible:ring-sky-500',
-    subtleAccentText: 'text-sky-700 dark:text-sky-400',
+    subtleAccentText: 'text-sky-700 dark:text-sky-300',
+    topAccentBar: 'from-sky-400 to-blue-600',
   },
   teal: {
     id: 'teal',
-    label: 'Teal',
-    swatch: 'bg-teal-600',
-    iconBg: 'bg-teal-50 dark:bg-teal-950/60',
-    iconText: 'text-teal-700 dark:text-teal-300',
-    cardHoverBorder: 'hover:border-teal-300 dark:hover:border-teal-700',
+    label: 'Cardiac Teal',
+    swatch: 'bg-teal-500',
+    iconBg: 'bg-gradient-to-br from-teal-500 to-cyan-600 shadow-sm shadow-teal-500/30',
+    iconText: 'text-white',
+    cardBg:
+      'bg-gradient-to-br from-white/92 via-white/88 to-teal-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-teal-950/75 backdrop-blur-md',
+    cardBorder: 'border-teal-200/85 dark:border-teal-500/35',
+    cardHoverBorder:
+      'hover:border-teal-400 dark:hover:border-teal-400 hover:shadow-lg hover:shadow-teal-500/20',
     focusRing: 'focus-visible:ring-teal-500',
-    subtleAccentText: 'text-teal-700 dark:text-teal-400',
+    subtleAccentText: 'text-teal-700 dark:text-teal-300',
+    topAccentBar: 'from-teal-400 to-cyan-600',
   },
   emerald: {
     id: 'emerald',
-    label: 'Emerald',
-    swatch: 'bg-emerald-600',
-    iconBg: 'bg-emerald-50 dark:bg-emerald-950/60',
-    iconText: 'text-emerald-700 dark:text-emerald-300',
-    cardHoverBorder: 'hover:border-emerald-300 dark:hover:border-emerald-700',
+    label: 'Vital Emerald',
+    swatch: 'bg-emerald-500',
+    iconBg: 'bg-gradient-to-br from-emerald-500 to-green-600 shadow-sm shadow-emerald-500/30',
+    iconText: 'text-white',
+    cardBg:
+      'bg-gradient-to-br from-white/92 via-white/88 to-emerald-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-emerald-950/75 backdrop-blur-md',
+    cardBorder: 'border-emerald-200/85 dark:border-emerald-500/35',
+    cardHoverBorder:
+      'hover:border-emerald-400 dark:hover:border-emerald-400 hover:shadow-lg hover:shadow-emerald-500/20',
     focusRing: 'focus-visible:ring-emerald-500',
-    subtleAccentText: 'text-emerald-700 dark:text-emerald-400',
+    subtleAccentText: 'text-emerald-700 dark:text-emerald-300',
+    topAccentBar: 'from-emerald-400 to-green-600',
   },
   amber: {
     id: 'amber',
-    label: 'Amber',
-    swatch: 'bg-amber-600',
-    iconBg: 'bg-amber-50 dark:bg-amber-950/60',
-    iconText: 'text-amber-700 dark:text-amber-300',
-    cardHoverBorder: 'hover:border-amber-300 dark:hover:border-amber-700',
+    label: 'Warm Amber',
+    swatch: 'bg-amber-500',
+    iconBg: 'bg-gradient-to-br from-amber-500 to-orange-600 shadow-sm shadow-amber-500/30',
+    iconText: 'text-white',
+    cardBg:
+      'bg-gradient-to-br from-white/92 via-white/88 to-amber-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-amber-950/70 backdrop-blur-md',
+    cardBorder: 'border-amber-200/85 dark:border-amber-500/35',
+    cardHoverBorder:
+      'hover:border-amber-400 dark:hover:border-amber-400 hover:shadow-lg hover:shadow-amber-500/20',
     focusRing: 'focus-visible:ring-amber-500',
-    subtleAccentText: 'text-amber-700 dark:text-amber-400',
+    subtleAccentText: 'text-amber-700 dark:text-amber-300',
+    topAccentBar: 'from-amber-400 to-orange-500',
   },
   crimson: {
     id: 'crimson',
     label: 'Urgent Red',
-    swatch: 'bg-red-600',
-    iconBg: 'bg-red-50 dark:bg-red-950/60',
-    iconText: 'text-red-700 dark:text-red-300',
-    cardHoverBorder: 'hover:border-red-300 dark:hover:border-red-700',
-    focusRing: 'focus-visible:ring-red-500',
-    subtleAccentText: 'text-red-700 dark:text-red-400',
+    swatch: 'bg-rose-600',
+    iconBg: 'bg-gradient-to-br from-rose-500 to-red-600 shadow-sm shadow-rose-500/30',
+    iconText: 'text-white',
+    cardBg:
+      'bg-gradient-to-br from-white/92 via-white/88 to-rose-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-rose-950/75 backdrop-blur-md',
+    cardBorder: 'border-rose-200/85 dark:border-rose-500/35',
+    cardHoverBorder:
+      'hover:border-rose-400 dark:hover:border-rose-400 hover:shadow-lg hover:shadow-rose-500/20',
+    focusRing: 'focus-visible:ring-rose-500',
+    subtleAccentText: 'text-rose-700 dark:text-rose-300',
+    topAccentBar: 'from-rose-400 to-red-600',
   },
   indigo: {
     id: 'indigo',
-    label: 'Indigo',
-    swatch: 'bg-indigo-600',
-    iconBg: 'bg-indigo-50 dark:bg-indigo-950/60',
-    iconText: 'text-indigo-700 dark:text-indigo-300',
-    cardHoverBorder: 'hover:border-indigo-300 dark:hover:border-indigo-700',
+    label: 'Royal Indigo',
+    swatch: 'bg-indigo-500',
+    iconBg: 'bg-gradient-to-br from-indigo-500 to-blue-700 shadow-sm shadow-indigo-500/30',
+    iconText: 'text-white',
+    cardBg:
+      'bg-gradient-to-br from-white/92 via-white/88 to-indigo-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-indigo-950/75 backdrop-blur-md',
+    cardBorder: 'border-indigo-200/85 dark:border-indigo-500/35',
+    cardHoverBorder:
+      'hover:border-indigo-400 dark:hover:border-indigo-400 hover:shadow-lg hover:shadow-indigo-500/20',
     focusRing: 'focus-visible:ring-indigo-500',
-    subtleAccentText: 'text-indigo-700 dark:text-indigo-400',
+    subtleAccentText: 'text-indigo-700 dark:text-indigo-300',
+    topAccentBar: 'from-indigo-400 to-blue-700',
   },
   violet: {
     id: 'violet',
     label: 'Violet',
-    swatch: 'bg-violet-600',
-    iconBg: 'bg-violet-50 dark:bg-violet-950/60',
-    iconText: 'text-violet-700 dark:text-violet-300',
-    cardHoverBorder: 'hover:border-violet-300 dark:hover:border-violet-700',
+    swatch: 'bg-violet-500',
+    iconBg: 'bg-gradient-to-br from-violet-500 to-purple-600 shadow-sm shadow-violet-500/30',
+    iconText: 'text-white',
+    cardBg:
+      'bg-gradient-to-br from-white/92 via-white/88 to-violet-50/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-violet-950/75 backdrop-blur-md',
+    cardBorder: 'border-violet-200/85 dark:border-violet-500/35',
+    cardHoverBorder:
+      'hover:border-violet-400 dark:hover:border-violet-400 hover:shadow-lg hover:shadow-violet-500/20',
     focusRing: 'focus-visible:ring-violet-500',
-    subtleAccentText: 'text-violet-700 dark:text-violet-400',
+    subtleAccentText: 'text-violet-700 dark:text-violet-300',
+    topAccentBar: 'from-violet-400 to-purple-600',
   },
   slate: {
     id: 'slate',
-    label: 'Neutral Slate',
+    label: 'Steel Slate',
     swatch: 'bg-slate-600',
-    iconBg: 'bg-slate-100 dark:bg-slate-800',
-    iconText: 'text-slate-700 dark:text-slate-300',
-    cardHoverBorder: 'hover:border-slate-300 dark:hover:border-slate-600',
+    iconBg: 'bg-gradient-to-br from-slate-600 to-slate-800 shadow-sm shadow-slate-500/25',
+    iconText: 'text-white',
+    cardBg:
+      'bg-gradient-to-br from-white/92 via-white/88 to-slate-100/88 dark:from-slate-900/82 dark:via-slate-900/78 dark:to-slate-800/75 backdrop-blur-md',
+    cardBorder: 'border-slate-200/85 dark:border-slate-600/40',
+    cardHoverBorder:
+      'hover:border-slate-400 dark:hover:border-slate-400 hover:shadow-lg hover:shadow-slate-500/20',
     focusRing: 'focus-visible:ring-slate-500',
     subtleAccentText: 'text-slate-700 dark:text-slate-300',
+    topAccentBar: 'from-slate-400 to-slate-600',
   },
 };
 

@@ -5,8 +5,8 @@ export function createDefaultDashboardState(): DashboardState {
   return {
     version: 1,
     settings: {
-      wardName: 'Ward 208 CCU',
-      stationSubtitle: 'Cardiac Care Unit',
+      wardName: '208 CCU Nursing Dashboard',
+      stationSubtitle: 'Ward 208 · Cardiac Care Unit',
       density: 'comfortable',
       theme: 'system',
       showUrls: false,

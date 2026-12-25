@@ -128,16 +128,21 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
       }}
       onDragEnd={() => onDragEnd?.()}
       className={[
-        'group relative flex flex-col justify-between rounded-xl border bg-white dark:bg-slate-900',
-        'transition-[transform,border-color,opacity,background-color] duration-150 ease-out',
+        'group relative flex flex-col justify-between rounded-xl border overflow-hidden',
+        theme.cardBg,
+        'transition-[transform,border-color,opacity,box-shadow] duration-150 ease-out',
         spanClass,
         canEditLayout
           ? 'cursor-grab active:cursor-grabbing border-slate-300 dark:border-slate-700'
-          : `border-slate-200 dark:border-slate-800 ${theme.cardHoverBorder} hover:-translate-y-0.5`,
+          : `${theme.cardBorder} ${theme.cardHoverBorder} hover:-translate-y-0.5`,
         isDragging ? 'opacity-40 scale-[0.98]' : 'opacity-100',
         isDragOver ? 'ring-2 ring-sky-500 border-sky-500 dark:border-sky-400' : '',
       ].join(' ')}
     >
+      <div
+        className={`h-1 w-full bg-gradient-to-r ${theme.topAccentBar} shrink-0`}
+        aria-hidden="true"
+      />
       {canEditLayout ? (
         <div className={`${paddingClass} flex flex-col gap-3 flex-1`}>
           <div className="flex items-start justify-between gap-3">
@@ -323,13 +328,13 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
           </a>
 
           {/* Sibling Quick Controls (valid DOM, never nested inside <a>) */}
-          <div className="absolute top-3 right-3 z-10 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150">
+          <div className="absolute top-3.5 right-3 z-10 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150">
             <button
               type="button"
               onClick={handleCopy}
               aria-label={`Copy URL for ${item.title}`}
               title="Copy link URL"
-              className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+              className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-white/80 dark:bg-slate-900/80 text-slate-500 hover:text-slate-900 hover:bg-white dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
             </button>
@@ -345,8 +350,8 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
                   title={item.pinned ? 'Unpin' : 'Pin to Quick Access'}
                   className={`w-8 h-8 inline-flex items-center justify-center rounded-lg transition-colors ${
                     item.pinned
-                      ? 'text-sky-600 dark:text-sky-400 hover:bg-sky-50 dark:hover:bg-sky-950/60'
-                      : 'text-slate-400 hover:text-slate-800 hover:bg-slate-100 dark:hover:text-slate-100 dark:hover:bg-slate-800'
+                      ? 'text-sky-600 dark:text-sky-400 bg-sky-50/90 dark:bg-sky-950/70'
+                      : 'bg-white/80 dark:bg-slate-900/80 text-slate-500 hover:text-slate-900 hover:bg-white dark:hover:text-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   <Pin className="w-3.5 h-3.5" />
@@ -359,7 +364,7 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
                   }}
                   aria-label={`Edit ${item.title}`}
                   title="Edit button"
-                  className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-800 hover:bg-slate-100 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
+                  className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-white/80 dark:bg-slate-900/80 text-slate-500 hover:text-slate-900 hover:bg-white dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
                 >
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
@@ -369,7 +374,7 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
 
           {item.pinned && (
             <div
-              className="pointer-events-none absolute top-3.5 right-3.5 text-sky-600/70 dark:text-sky-400/70 group-hover:opacity-0 group-focus-within:opacity-0 transition-opacity duration-150"
+              className={`pointer-events-none absolute top-4 right-3.5 ${theme.subtleAccentText} opacity-80 group-hover:opacity-0 group-focus-within:opacity-0 transition-opacity duration-150`}
               aria-hidden="true"
             >
               <Pin className="w-3.5 h-3.5" />
@@ -407,40 +412,48 @@ export const AppButtonPreview: React.FC<AppButtonPreviewProps> = ({
   const meta = [categoryName, host, accessNote.trim()].filter(Boolean);
 
   return (
-    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3.5 min-w-0">
-          <div
-            className={`w-10 h-10 rounded-lg ${theme.iconBg} ${theme.iconText} flex items-center justify-center shrink-0`}
-          >
-            <AppIcon name={icon} className="w-5 h-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[15px] font-semibold text-slate-900 dark:text-slate-100 truncate">
-                {title.trim() || 'Application Name'}
-              </span>
-              <ArrowUpRight className={`w-4 h-4 shrink-0 ${theme.subtleAccentText}`} aria-hidden="true" />
+    <div
+      className={`rounded-xl border ${theme.cardBorder} ${theme.cardBg} overflow-hidden flex flex-col`}
+    >
+      <div
+        className={`h-1 w-full bg-gradient-to-r ${theme.topAccentBar} shrink-0`}
+        aria-hidden="true"
+      />
+      <div className="p-4 flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div
+              className={`w-10 h-10 rounded-lg ${theme.iconBg} ${theme.iconText} flex items-center justify-center shrink-0`}
+            >
+              <AppIcon name={icon} className="w-5 h-5" />
             </div>
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
-              {description.trim() || 'Short description of what this clinical tool opens'}
-            </p>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="text-[15px] font-semibold text-slate-900 dark:text-slate-100 truncate">
+                  {title.trim() || 'Application Name'}
+                </span>
+                <ArrowUpRight className={`w-4 h-4 shrink-0 ${theme.subtleAccentText}`} aria-hidden="true" />
+              </div>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
+                {description.trim() || 'Short description of what this clinical tool opens'}
+              </p>
+            </div>
           </div>
+          {pinned && <Pin className={`w-3.5 h-3.5 ${theme.subtleAccentText} shrink-0`} />}
         </div>
-        {pinned && <Pin className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" />}
+        {meta.length > 0 && (
+          <div className="pt-2.5 border-t border-slate-200/60 dark:border-slate-800 flex items-center gap-1.5 text-[12px] text-slate-500 dark:text-slate-400 truncate">
+            {meta.map((part, index) => (
+              <React.Fragment key={`${part}-${index}`}>
+                {index > 0 && <span aria-hidden="true">·</span>}
+                <span className={part === host ? 'font-mono text-[11px] truncate' : 'truncate'}>
+                  {part}
+                </span>
+              </React.Fragment>
+            ))}
+          </div>
+        )}
       </div>
-      {meta.length > 0 && (
-        <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5 text-[12px] text-slate-500 dark:text-slate-400 truncate">
-          {meta.map((part, index) => (
-            <React.Fragment key={`${part}-${index}`}>
-              {index > 0 && <span aria-hidden="true">·</span>}
-              <span className={part === host ? 'font-mono text-[11px] truncate' : 'truncate'}>
-                {part}
-              </span>
-            </React.Fragment>
-          ))}
-        </div>
-      )}
     </div>
   );
 };

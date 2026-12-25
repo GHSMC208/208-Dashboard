@@ -81,19 +81,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
       document.documentElement.classList.contains('dark'));
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800">
-      {/* Ward Brand Header */}
-      <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+    <div className="flex flex-col h-full bg-white/88 dark:bg-slate-950/72 border-r border-white/25 dark:border-white/10 backdrop-blur-md">
+      {/* Unit Station Summary */}
+      <div className="px-4 py-3.5 border-b border-sky-100/80 dark:border-white/10 flex items-center justify-between gap-2 bg-gradient-to-r from-sky-50/70 via-white/50 to-teal-50/60 dark:from-slate-900/70 dark:via-slate-900/50 dark:to-sky-950/40">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-sky-700 dark:bg-sky-600 text-white flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-500 via-blue-600 to-teal-500 text-white shadow-sm shadow-sky-500/25 flex items-center justify-center shrink-0">
             <HeartPulse className="w-5 h-5" aria-hidden="true" />
           </div>
           <div className="min-w-0">
-            <div className="font-display text-[15px] font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate">
-              {settings.wardName}
+            <div className="font-display text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate">
+              Ward 208 Station
             </div>
             {settings.stationSubtitle && (
-              <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              <div className="text-[11px] font-medium text-sky-700 dark:text-sky-400 truncate">
                 {settings.stationSubtitle}
               </div>
             )}
@@ -111,21 +111,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
       {/* Navigation List */}
       <nav aria-label="Dashboard sections" className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-        <div className="space-y-0.5">
+        <div className="space-y-1">
           <button
             type="button"
             onClick={() => handleSelect({ type: 'all' })}
             className={`w-full min-h-[40px] px-3 rounded-lg flex items-center justify-between gap-2 text-sm font-medium transition-colors ${
               activeView.type === 'all'
-                ? 'bg-sky-50 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200'
-                : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/70'
+                ? 'bg-gradient-to-r from-sky-600 to-blue-600 text-white shadow-sm shadow-sky-600/20'
+                : 'text-slate-700 hover:bg-sky-50 hover:text-sky-900 dark:text-slate-300 dark:hover:bg-slate-800/70'
             }`}
           >
             <span className="inline-flex items-center gap-2.5 truncate">
-              <LayoutGrid className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <LayoutGrid
+                className={`w-4 h-4 shrink-0 ${
+                  activeView.type === 'all' ? 'text-white' : 'text-sky-600 dark:text-sky-400'
+                }`}
+                aria-hidden="true"
+              />
               <span className="truncate">All Applications</span>
             </span>
-            <span className="text-xs font-mono tabular-nums text-slate-400 dark:text-slate-500 shrink-0">
+            <span
+              className={`text-xs font-mono tabular-nums shrink-0 ${
+                activeView.type === 'all'
+                  ? 'text-sky-100'
+                  : 'text-slate-400 dark:text-slate-500'
+              }`}
+            >
               {buttons.length}
             </span>
           </button>
@@ -135,15 +146,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => handleSelect({ type: 'pinned' })}
             className={`w-full min-h-[40px] px-3 rounded-lg flex items-center justify-between gap-2 text-sm font-medium transition-colors ${
               activeView.type === 'pinned'
-                ? 'bg-sky-50 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200'
-                : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/70'
+                ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-sm shadow-amber-500/20'
+                : 'text-slate-700 hover:bg-amber-50/80 hover:text-amber-900 dark:text-slate-300 dark:hover:bg-slate-800/70'
             }`}
           >
             <span className="inline-flex items-center gap-2.5 truncate">
-              <Pin className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Pin
+                className={`w-4 h-4 shrink-0 ${
+                  activeView.type === 'pinned' ? 'text-white' : 'text-amber-600 dark:text-amber-400'
+                }`}
+                aria-hidden="true"
+              />
               <span className="truncate">Pinned Quick Access</span>
             </span>
-            <span className="text-xs font-mono tabular-nums text-slate-400 dark:text-slate-500 shrink-0">
+            <span
+              className={`text-xs font-mono tabular-nums shrink-0 ${
+                activeView.type === 'pinned'
+                  ? 'text-amber-50'
+                  : 'text-slate-400 dark:text-slate-500'
+              }`}
+            >
               {pinnedCount}
             </span>
           </button>
@@ -153,15 +175,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={() => handleSelect({ type: 'recent' })}
             className={`w-full min-h-[40px] px-3 rounded-lg flex items-center justify-between gap-2 text-sm font-medium transition-colors ${
               activeView.type === 'recent'
-                ? 'bg-sky-50 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200'
-                : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/70'
+                ? 'bg-gradient-to-r from-teal-600 to-emerald-600 text-white shadow-sm shadow-teal-600/20'
+                : 'text-slate-700 hover:bg-teal-50/80 hover:text-teal-900 dark:text-slate-300 dark:hover:bg-slate-800/70'
             }`}
           >
             <span className="inline-flex items-center gap-2.5 truncate">
-              <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <Clock
+                className={`w-4 h-4 shrink-0 ${
+                  activeView.type === 'recent' ? 'text-white' : 'text-teal-600 dark:text-teal-400'
+                }`}
+                aria-hidden="true"
+              />
               <span className="truncate">Recently Opened</span>
             </span>
-            <span className="text-xs font-mono tabular-nums text-slate-400 dark:text-slate-500 shrink-0">
+            <span
+              className={`text-xs font-mono tabular-nums shrink-0 ${
+                activeView.type === 'recent'
+                  ? 'text-teal-50'
+                  : 'text-slate-400 dark:text-slate-500'
+              }`}
+            >
               {recentCount}
             </span>
           </button>
@@ -170,8 +203,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Categories */}
         <div>
           <div className="px-3 mb-2 flex items-center justify-between gap-2">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Categories
+            <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              Clinical Categories
             </span>
             {isAdmin && (
               <button
@@ -179,7 +212,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={onAddCategory}
                 aria-label="Add new category"
                 title="Add new category"
-                className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 hover:text-sky-800 dark:text-sky-400 dark:hover:text-sky-300 transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-800 dark:text-sky-400 dark:hover:text-sky-300 transition-colors whitespace-nowrap shrink-0"
               >
                 <FolderPlus className="w-3.5 h-3.5" />
                 <span>Add</span>
@@ -198,8 +231,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   key={cat.id}
                   className={`group flex items-center gap-1 rounded-lg transition-colors ${
                     isSelected
-                      ? 'bg-sky-50 text-sky-800 dark:bg-sky-950/60 dark:text-sky-200'
-                      : 'text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800/70'
+                      ? 'bg-sky-100/90 text-sky-900 dark:bg-sky-950/80 dark:text-sky-200'
+                      : 'text-slate-700 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:bg-slate-800/70'
                   }`}
                 >
                   <button
@@ -209,7 +242,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   >
                     <span className="truncate">{cat.name}</span>
                     {!(isAdmin && isCustomizing) && (
-                      <span className="text-xs font-mono tabular-nums text-slate-400 dark:text-slate-500 shrink-0">
+                      <span
+                        className={`text-xs font-mono tabular-nums shrink-0 ${
+                          isSelected
+                            ? 'text-sky-700 dark:text-sky-300'
+                            : 'text-slate-400 dark:text-slate-500'
+                        }`}
+                      >
                         {count}
                       </span>
                     )}
@@ -263,28 +302,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* Bottom Utility Area: 24h Ward Clock & Quick Controls */}
-      <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
-        <div className="px-3 py-2 flex items-baseline justify-between gap-2 text-slate-600 dark:text-slate-400">
-          <span className="font-mono text-base font-medium tabular-nums text-slate-900 dark:text-slate-100">
+      <div className="p-3 border-t border-sky-100/80 dark:border-white/10 space-y-2.5 bg-slate-50/65 dark:bg-slate-950/60">
+        <div className="rounded-lg bg-slate-900/90 dark:bg-slate-950/90 border border-slate-700/60 px-3.5 py-2.5 flex items-baseline justify-between gap-2">
+          <span className="font-mono text-lg font-medium tabular-nums text-emerald-400">
             {timeString}
           </span>
-          <span className="text-xs truncate">{dateString}</span>
+          <span className="text-xs font-medium text-sky-200/80 truncate">{dateString}</span>
         </div>
 
         <div className={`grid gap-1.5 ${isAdmin ? 'grid-cols-2' : 'grid-cols-1'}`}>
           <button
             type="button"
             onClick={onToggleTheme}
-            className="min-h-[38px] px-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+            className="min-h-[38px] px-2.5 rounded-lg border border-sky-200/80 dark:border-slate-700 bg-white hover:bg-sky-50 dark:bg-slate-950 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
           >
             {isDarkActive ? (
               <>
-                <Sun className="w-3.5 h-3.5" />
+                <Sun className="w-3.5 h-3.5 text-amber-500" />
                 <span>Day Mode</span>
               </>
             ) : (
               <>
-                <Moon className="w-3.5 h-3.5" />
+                <Moon className="w-3.5 h-3.5 text-indigo-600" />
                 <span>Night Shift</span>
               </>
             )}
@@ -297,9 +336,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onOpenSettings();
                 onCloseMobile();
               }}
-              className="min-h-[38px] px-2.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-300 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              className="min-h-[38px] px-2.5 rounded-lg border border-sky-200/80 dark:border-slate-700 bg-white hover:bg-sky-50 dark:bg-slate-950 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
             >
-              <Settings className="w-3.5 h-3.5" />
+              <Settings className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
               <span>Settings</span>
             </button>
           )}
@@ -310,8 +349,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop Static Sidebar */}
-      <aside className="hidden lg:block w-64 shrink-0 h-screen sticky top-0">
+      {/* Desktop Static Sidebar positioned cleanly below top banner + ECG strip */}
+      <aside className="hidden lg:block w-64 shrink-0 h-[calc(100vh-6.25rem)] sticky top-[6.25rem]">
         {sidebarContent}
       </aside>
 

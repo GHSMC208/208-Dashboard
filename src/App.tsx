@@ -2,24 +2,33 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   FolderPlus,
+  HeartPulse,
   Lock,
   LogOut,
   Menu,
+  Pause,
+  Play,
   Plus,
   RefreshCw,
   Search,
   SlidersHorizontal,
   Undo2,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { AdminAuthModal } from './components/AdminAuthModal';
+import { AnimatedEcgStrip } from './components/AnimatedEcgStrip';
 import { AppButtonCard } from './components/AppButtonCard';
 import { ButtonEditorModal } from './components/ButtonEditorModal';
 import { CategoryModal } from './components/CategoryModal';
+import { FullFrameCardiacVideo } from './components/FullFrameCardiacVideo';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
 import { useDashboardStore, type ButtonInput } from './hooks/useDashboardStore';
 import type { ActiveView, AppCategory, AppLinkItem } from './types/dashboard';
+
+const APP_DISPLAY_TITLE = '208 CCU Nursing Dashboard';
 
 export default function App() {
   const {
@@ -61,6 +70,11 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isCustomizing, setIsCustomizing] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [videoPlaying, setVideoPlaying] = useState(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return true;
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  });
+  const [videoMuted, setVideoMuted] = useState(true);
 
   // Modal states
   const [adminModalOpen, setAdminModalOpen] = useState(false);
@@ -228,7 +242,6 @@ export default function App() {
     setDragOverId(null);
   };
 
-  // Breadcrumb label
   const activeViewLabel = useMemo(() => {
     if (activeView.type === 'all') return 'All Applications';
     if (activeView.type === 'pinned') return 'Pinned Quick Access';
@@ -293,66 +306,72 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      {/* Left Sidebar Navigation */}
-      <Sidebar
-        settings={state.settings}
-        categories={state.categories}
-        buttons={state.buttons}
-        activeView={activeView}
-        isAdmin={isAdmin}
-        isCustomizing={isAdmin && isCustomizing}
-        mobileOpen={mobileSidebarOpen}
-        onCloseMobile={() => setMobileSidebarOpen(false)}
-        onSelectView={setActiveView}
-        onAddCategory={openNewCategoryModal}
-        onEditCategory={openEditCategoryModal}
-        onMoveCategory={moveCategory}
-        onOpenSettings={() => {
-          if (isAdmin) setSettingsModalOpen(true);
-        }}
-        onToggleTheme={handleToggleTheme}
-      />
+    <div className="relative min-h-screen flex flex-col bg-transparent text-slate-900 dark:text-slate-100">
+      {/* Full-Frame Animated Cardiac Monitor Background Video */}
+      <FullFrameCardiacVideo isPlaying={videoPlaying} isMuted={videoMuted} />
 
-      {/* Main Content Shell */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Header Bar */}
-        <header className="sticky top-0 z-20 h-16 px-4 sm:px-6 lg:px-8 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
+      {/* Full-Width Sticky Clinical Header + Live Animated ECG Waveform */}
+      <div className="sticky top-0 z-30 shadow-lg shadow-slate-950/35">
+        <header className="h-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-r from-slate-950/75 via-sky-950/70 to-teal-950/75 backdrop-blur-md border-b border-white/15 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+          {/* Left Zone: Mobile Menu + Video Controls + Active View Context */}
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden w-10 h-10 -ml-2 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 shrink-0"
+              className="lg:hidden w-10 h-10 -ml-1.5 inline-flex items-center justify-center rounded-lg text-sky-100 hover:bg-white/10 transition-colors shrink-0"
             >
               <Menu className="w-5 h-5" />
             </button>
 
-            <nav
-              aria-label="Breadcrumb"
-              className="flex items-center gap-2 text-sm min-w-0 truncate"
-            >
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
-                onClick={() => setActiveView({ type: 'all' })}
-                className="font-display font-semibold text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 transition-colors whitespace-nowrap shrink-0"
+                onClick={() => setVideoPlaying((p) => !p)}
+                aria-label={videoPlaying ? 'Pause background video' : 'Play background video'}
+                title={videoPlaying ? 'Pause background video' : 'Play background video'}
+                className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-sky-100 hover:text-white transition-colors shrink-0"
               >
-                {state.settings.wardName}
+                {videoPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
               </button>
-              <span className="text-slate-300 dark:text-slate-600 shrink-0" aria-hidden="true">
-                /
-              </span>
-              <span className="font-display font-semibold text-slate-900 dark:text-slate-100 truncate">
-                {activeViewLabel}
-              </span>
-            </nav>
+              <button
+                type="button"
+                onClick={() => setVideoMuted((m) => !m)}
+                aria-label={videoMuted ? 'Unmute background video' : 'Mute background video'}
+                title={videoMuted ? 'Unmute background video' : 'Mute background video'}
+                className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-sky-100 hover:text-white transition-colors shrink-0"
+              >
+                {videoMuted ? (
+                  <VolumeX className="w-3.5 h-3.5" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5" />
+                )}
+              </button>
+            </div>
+
+            <div className="hidden xl:flex items-center gap-2 text-xs font-medium text-sky-100/90 min-w-0 truncate pl-1.5">
+              <HeartPulse className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
+              <span className="truncate">{activeViewLabel}</span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Center Zone: ALWAYS Large Centered Application Title */}
+          <div className="text-center px-2 min-w-0">
+            <button
+              type="button"
+              onClick={() => setActiveView({ type: 'all' })}
+              className="font-display text-lg sm:text-2xl lg:text-[28px] font-bold tracking-tight text-white drop-shadow-sm hover:text-sky-100 transition-colors leading-none whitespace-nowrap truncate max-w-[54vw] sm:max-w-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded-md px-1 py-0.5"
+            >
+              {APP_DISPLAY_TITLE}
+            </button>
+          </div>
+
+          {/* Right Zone: Admin Sign-In or Admin Editing Controls */}
+          <div className="flex items-center justify-end gap-2 shrink-0">
             {isAdmin ? (
               <>
                 {isSaving && (
-                  <span className="hidden md:inline text-xs text-slate-500 dark:text-slate-400 mr-1 whitespace-nowrap">
+                  <span className="hidden xl:inline text-xs text-sky-200 mr-1 whitespace-nowrap">
                     Saving…
                   </span>
                 )}
@@ -361,21 +380,21 @@ export default function App() {
                   type="button"
                   onClick={() => setIsCustomizing((v) => !v)}
                   aria-pressed={isCustomizing}
-                  className={`min-h-[40px] px-3.5 rounded-lg text-sm font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[38px] px-3 rounded-lg text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 ${
                     isCustomizing
-                      ? 'bg-slate-900 text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-white'
-                      : 'border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      ? 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                      : 'bg-white/15 hover:bg-white/25 text-white border border-white/20'
                   }`}
                 >
                   {isCustomizing ? (
                     <>
                       <Check className="w-4 h-4" />
-                      <span>Done Editing</span>
+                      <span className="hidden sm:inline">Done</span>
                     </>
                   ) : (
                     <>
                       <SlidersHorizontal className="w-4 h-4" />
-                      <span className="hidden sm:inline">Customize</span>
+                      <span className="hidden md:inline">Customize</span>
                     </>
                   )}
                 </button>
@@ -383,11 +402,10 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => openAddButtonModal()}
-                  className="min-h-[40px] px-4 rounded-lg text-sm font-medium bg-sky-700 hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[38px] px-3.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 shadow-sm"
                 >
                   <Plus className="w-4 h-4" />
-                  <span className="hidden sm:inline">Add Application</span>
-                  <span className="sm:hidden">Add</span>
+                  <span className="hidden sm:inline">Add App</span>
                 </button>
 
                 <button
@@ -395,33 +413,61 @@ export default function App() {
                   onClick={() => void logoutAdmin()}
                   title="Sign out of Admin mode"
                   aria-label="Sign out of Admin mode"
-                  className="min-h-[40px] px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+                  className="min-h-[38px] px-2.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-medium text-sky-100 hover:text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
                 >
                   <LogOut className="w-4 h-4" />
-                  <span className="hidden md:inline">Sign Out</span>
+                  <span className="hidden xl:inline">Sign Out</span>
                 </button>
               </>
             ) : (
               <button
                 type="button"
                 onClick={() => setAdminModalOpen(true)}
-                className="min-h-[40px] px-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0"
+                className="min-h-[38px] px-3.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-medium text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
               >
-                <Lock className="w-4 h-4 text-slate-500 dark:text-slate-400" />
-                <span>{auth.needsSetup ? 'Admin Setup' : 'Admin Sign In'}</span>
+                <Lock className="w-3.5 h-3.5 text-sky-200" />
+                <span className="hidden sm:inline">
+                  {auth.needsSetup ? 'Admin Setup' : 'Admin Sign In'}
+                </span>
+                <span className="sm:hidden">Admin</span>
               </button>
             )}
           </div>
         </header>
 
+        {/* Animated Lead II ECG Strip */}
+        <AnimatedEcgStrip />
+      </div>
+
+      {/* Workspace Body: Sidebar + Main Content */}
+      <div className="relative z-10 flex-1 flex min-w-0">
+        <Sidebar
+          settings={state.settings}
+          categories={state.categories}
+          buttons={state.buttons}
+          activeView={activeView}
+          isAdmin={isAdmin}
+          isCustomizing={isAdmin && isCustomizing}
+          mobileOpen={mobileSidebarOpen}
+          onCloseMobile={() => setMobileSidebarOpen(false)}
+          onSelectView={setActiveView}
+          onAddCategory={openNewCategoryModal}
+          onEditCategory={openEditCategoryModal}
+          onMoveCategory={moveCategory}
+          onOpenSettings={() => {
+            if (isAdmin) setSettingsModalOpen(true);
+          }}
+          onToggleTheme={handleToggleTheme}
+        />
+
         {/* Main Scroll Viewport */}
-        <main className="flex-1 w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+        <main className="flex-1 flex flex-col w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7 gap-7 min-w-0">
           {/* Admin Customize Mode Banner */}
           {isAdmin && isCustomizing && (
-            <div className="rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/40 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="text-sm text-sky-950 dark:text-sky-100">
-                <span className="font-semibold">Admin layout editor active.</span>{' '}
-                <span className="text-sky-800 dark:text-sky-200">
+            <div className="rounded-xl border border-sky-400/40 bg-slate-950/75 backdrop-blur-md px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+              <div className="text-sm text-white">
+                <span className="font-semibold text-amber-300">Admin layout editor active.</span>{' '}
+                <span className="text-sky-100/90">
                   Drag buttons to reorder, use arrow controls to reposition, or edit links and colors. Changes publish to all ward workstations.
                 </span>
               </div>
@@ -429,7 +475,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={openNewCategoryModal}
-                  className="min-h-[36px] px-3 rounded-lg border border-sky-300 dark:border-sky-700 bg-white dark:bg-slate-900 text-xs font-medium text-sky-900 dark:text-sky-200 hover:bg-sky-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 whitespace-nowrap"
+                  className="min-h-[36px] px-3 rounded-lg border border-sky-400/40 bg-sky-500/20 hover:bg-sky-500/30 text-xs font-medium text-white inline-flex items-center gap-1.5 whitespace-nowrap"
                 >
                   <FolderPlus className="w-3.5 h-3.5" />
                   <span>New Category</span>
@@ -442,13 +488,13 @@ export default function App() {
           {loadError && (
             <div
               role="alert"
-              className="rounded-xl border border-red-200 dark:border-red-900/70 bg-red-50 dark:bg-red-950/40 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              className="rounded-xl border border-rose-400/40 bg-rose-950/80 backdrop-blur-md px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
             >
-              <span className="text-sm text-red-800 dark:text-red-200">{loadError}</span>
+              <span className="text-sm text-rose-100">{loadError}</span>
               <button
                 type="button"
                 onClick={() => void retryLoad()}
-                className="min-h-[36px] px-3.5 rounded-lg bg-red-600 hover:bg-red-700 text-xs font-medium text-white inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap"
+                className="min-h-[36px] px-3.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-medium text-white inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Retry</span>
@@ -456,13 +502,13 @@ export default function App() {
             </div>
           )}
 
-          {/* Workspace Toolbar: Heading + Search + Local Workstation Density Switcher */}
+          {/* Workspace Toolbar: Section Heading + Search + Local Workstation Density Switcher */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="min-w-0">
-              <h1 className="font-display text-2xl sm:text-[28px] font-bold tracking-tight text-slate-900 dark:text-slate-100 [text-wrap:balance]">
+              <h1 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-white drop-shadow-[0_1px_6px_rgba(2,6,23,0.85)] [text-wrap:balance]">
                 {activeViewLabel}
               </h1>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              <p className="mt-1 text-sm text-sky-100/90 drop-shadow-[0_1px_4px_rgba(2,6,23,0.8)]">
                 {activeCategoryObj?.description
                   ? activeCategoryObj.description
                   : activeView.type === 'pinned'
@@ -477,7 +523,7 @@ export default function App() {
               {/* Live Search */}
               <div className="relative w-full sm:w-64">
                 <Search
-                  className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  className="w-4 h-4 text-emerald-300/90 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -487,14 +533,14 @@ export default function App() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search apps or URLs..."
                   aria-label="Search CCU Ward applications"
-                  className="w-full min-h-[40px] pl-9 pr-8 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  className="w-full min-h-[40px] pl-9 pr-8 text-sm rounded-lg border border-white/20 bg-slate-950/60 backdrop-blur-md text-white placeholder:text-sky-200/70 focus:outline-none focus:ring-2 focus:ring-emerald-400/70 shadow-sm"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
                     aria-label="Clear search"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 inline-flex items-center justify-center rounded text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 inline-flex items-center justify-center rounded text-sky-200 hover:text-white"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -505,7 +551,7 @@ export default function App() {
               <div
                 role="group"
                 aria-label="Button size density"
-                className="hidden sm:flex items-center gap-0.5 p-1 rounded-lg bg-slate-200/70 dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800"
+                className="hidden sm:flex items-center gap-0.5 p-1 rounded-lg bg-slate-950/60 backdrop-blur-md border border-white/20"
               >
                 {(
                   [
@@ -520,8 +566,8 @@ export default function App() {
                     onClick={() => setLocalDensity(d.id)}
                     className={`min-h-[32px] px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                       state.settings.density === d.id
-                        ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                        ? 'bg-sky-500 text-white shadow-xs'
+                        : 'text-sky-100/80 hover:text-white'
                     }`}
                   >
                     {d.label}
@@ -537,16 +583,16 @@ export default function App() {
               {Array.from({ length: 6 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="h-32 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-col justify-between"
+                  className="h-32 rounded-xl border border-white/15 bg-slate-950/55 backdrop-blur-md p-4 flex flex-col justify-between"
                 >
                   <div className="flex items-start gap-3.5">
-                    <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 shrink-0" />
+                    <div className="w-10 h-10 rounded-lg bg-white/10 shrink-0" />
                     <div className="flex-1 space-y-2 pt-1">
-                      <div className="h-4 w-2/3 rounded bg-slate-100 dark:bg-slate-800" />
-                      <div className="h-3 w-full rounded bg-slate-100 dark:bg-slate-800" />
+                      <div className="h-4 w-2/3 rounded bg-white/10" />
+                      <div className="h-3 w-full rounded bg-white/10" />
                     </div>
                   </div>
-                  <div className="h-3 w-1/2 rounded bg-slate-100 dark:bg-slate-800" />
+                  <div className="h-3 w-1/2 rounded bg-white/10" />
                 </div>
               ))}
             </div>
@@ -554,26 +600,26 @@ export default function App() {
             <>
               {/* Main Application Views */}
               {activeView.type === 'all' && (
-                <div className="space-y-10">
+                <div className="flex-1 flex flex-col gap-10">
                   {/* Pinned Quick Access Strip */}
                   {!normalizedSearch && pinnedButtons.length > 0 && (
                     <section aria-labelledby="pinned-heading" className="space-y-3.5">
-                      <div className="flex items-baseline justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+                      <div className="flex items-baseline justify-between gap-4 pb-2 border-b border-amber-300/35">
                         <div className="flex items-baseline gap-2.5">
                           <h2
                             id="pinned-heading"
-                            className="font-display text-base font-semibold text-slate-900 dark:text-slate-100"
+                            className="font-display text-base font-semibold text-white drop-shadow-[0_1px_4px_rgba(2,6,23,0.8)]"
                           >
                             Pinned Quick Access
                           </h2>
-                          <span className="text-xs font-mono tabular-nums text-slate-400 dark:text-slate-500">
+                          <span className="text-xs font-mono tabular-nums text-amber-300">
                             {pinnedButtons.length}
                           </span>
                         </div>
                         <button
                           type="button"
                           onClick={() => setActiveView({ type: 'pinned' })}
-                          className="text-xs font-medium text-sky-700 hover:text-sky-800 dark:text-sky-400 dark:hover:text-sky-300 whitespace-nowrap"
+                          className="text-xs font-semibold text-amber-300 hover:text-amber-200 whitespace-nowrap"
                         >
                           View pinned only
                         </button>
@@ -582,78 +628,121 @@ export default function App() {
                     </section>
                   )}
 
-                  {/* Grouped Category Sections */}
-                  {state.categories.map((cat) => {
-                    const catButtons = matchingButtons.filter((b) => b.categoryId === cat.id);
-                    if (normalizedSearch && catButtons.length === 0) return null;
-                    if (!isAdmin && catButtons.length === 0) return null;
+                  {/* Empty Dashboard State anchored cleanly near bottom so full-frame ECG monitor stays unobstructed */}
+                  {!normalizedSearch && state.buttons.length === 0 && (
+                    <div className="mt-auto rounded-2xl border border-white/20 bg-slate-950/68 backdrop-blur-md px-6 py-5 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+                      <div className="flex items-center gap-4 min-w-0">
+                        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-600 text-white shadow-sm shadow-emerald-500/30 flex items-center justify-center shrink-0">
+                          <HeartPulse className="w-5 h-5" aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0">
+                          <h2 className="font-display text-base sm:text-lg font-bold text-white">
+                            Welcome to {APP_DISPLAY_TITLE}
+                          </h2>
+                          <p className="text-xs sm:text-sm text-sky-100/85 mt-0.5 max-w-2xl">
+                            {isAdmin
+                              ? 'Add your first linked ward application button (EHR, Telemetry, PACS, Dosing Calculators, or Protocols) so CCU nurses can open them in one click.'
+                              : 'No clinical application links have been published yet. A dashboard administrator can sign in to add ward links.'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="shrink-0">
+                        {isAdmin ? (
+                          <button
+                            type="button"
+                            onClick={() => openAddButtonModal()}
+                            className="min-h-[42px] px-5 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-sm font-semibold text-slate-950 inline-flex items-center gap-2 shadow-sm whitespace-nowrap"
+                          >
+                            <Plus className="w-4 h-4" />
+                            <span>Add First Application</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setAdminModalOpen(true)}
+                            className="min-h-[42px] px-5 rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-sm font-semibold text-white inline-flex items-center gap-2 shadow-sm whitespace-nowrap"
+                          >
+                            <Lock className="w-4 h-4" />
+                            <span>{auth.needsSetup ? 'Set Up Admin Access' : 'Admin Sign In'}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )}
 
-                    return (
-                      <section
-                        key={cat.id}
-                        aria-labelledby={`cat-heading-${cat.id}`}
-                        className="space-y-3.5"
-                      >
-                        <div className="flex items-baseline justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
-                          <div className="min-w-0">
-                            <div className="flex items-baseline gap-2.5">
-                              <h2
-                                id={`cat-heading-${cat.id}`}
-                                className="font-display text-base font-semibold text-slate-900 dark:text-slate-100 truncate"
-                              >
-                                {cat.name}
-                              </h2>
-                              <span className="text-xs font-mono tabular-nums text-slate-400 dark:text-slate-500 shrink-0">
-                                {catButtons.length}
-                              </span>
+                  {/* Grouped Category Sections */}
+                  {state.buttons.length > 0 &&
+                    state.categories.map((cat) => {
+                      const catButtons = matchingButtons.filter((b) => b.categoryId === cat.id);
+                      if (normalizedSearch && catButtons.length === 0) return null;
+                      if (!isAdmin && catButtons.length === 0) return null;
+
+                      return (
+                        <section
+                          key={cat.id}
+                          aria-labelledby={`cat-heading-${cat.id}`}
+                          className="space-y-3.5"
+                        >
+                          <div className="flex items-baseline justify-between gap-4 pb-2 border-b border-white/20">
+                            <div className="min-w-0">
+                              <div className="flex items-baseline gap-2.5">
+                                <h2
+                                  id={`cat-heading-${cat.id}`}
+                                  className="font-display text-base font-semibold text-white drop-shadow-[0_1px_4px_rgba(2,6,23,0.8)] truncate"
+                                >
+                                  {cat.name}
+                                </h2>
+                                <span className="text-xs font-mono tabular-nums text-emerald-300 shrink-0">
+                                  {catButtons.length}
+                                </span>
+                              </div>
+                              {cat.description && (
+                                <p className="text-xs text-sky-100/80 mt-0.5 drop-shadow-[0_1px_3px_rgba(2,6,23,0.8)]">
+                                  {cat.description}
+                                </p>
+                              )}
                             </div>
-                            {cat.description && (
-                              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                                {cat.description}
-                              </p>
+
+                            {isAdmin && (
+                              <button
+                                type="button"
+                                onClick={() => openAddButtonModal(cat.id)}
+                                className="text-xs font-semibold text-sky-200 hover:text-white inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                                <span>Add here</span>
+                              </button>
                             )}
                           </div>
 
-                          {isAdmin && (
-                            <button
-                              type="button"
-                              onClick={() => openAddButtonModal(cat.id)}
-                              className="text-xs font-medium text-slate-600 hover:text-sky-700 dark:text-slate-400 dark:hover:text-sky-400 inline-flex items-center gap-1 transition-colors whitespace-nowrap shrink-0"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>Add here</span>
-                            </button>
+                          {catButtons.length > 0 ? (
+                            renderButtonGrid(catButtons, { sectionCategoryId: cat.id })
+                          ) : (
+                            <div className="rounded-xl border border-dashed border-white/25 bg-slate-950/55 backdrop-blur-md px-5 py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <p className="text-sm text-sky-100/85">
+                                No linked applications in {cat.name} yet.
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => openAddButtonModal(cat.id)}
+                                className="min-h-[38px] px-3.5 rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-xs font-medium text-white inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                                <span>Add Button to {cat.name}</span>
+                              </button>
+                            </div>
                           )}
-                        </div>
-
-                        {catButtons.length > 0 ? (
-                          renderButtonGrid(catButtons, { sectionCategoryId: cat.id })
-                        ) : (
-                          <div className="rounded-xl border border-dashed border-slate-300 dark:border-slate-800 px-5 py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <p className="text-sm text-slate-500 dark:text-slate-400">
-                              No linked applications in {cat.name} yet.
-                            </p>
-                            <button
-                              type="button"
-                              onClick={() => openAddButtonModal(cat.id)}
-                              className="min-h-[38px] px-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap"
-                            >
-                              <Plus className="w-3.5 h-3.5" />
-                              <span>Add Button to {cat.name}</span>
-                            </button>
-                          </div>
-                        )}
-                      </section>
-                    );
-                  })}
+                        </section>
+                      );
+                    })}
 
                   {/* Search produced zero results */}
                   {normalizedSearch && matchingButtons.length === 0 && (
-                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-12 text-center space-y-3">
-                      <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                    <div className="mt-auto rounded-2xl border border-white/20 bg-slate-950/68 backdrop-blur-md px-6 py-8 text-center space-y-3">
+                      <p className="text-base font-semibold text-white">
                         No applications matched "{searchQuery}"
                       </p>
-                      <p className="text-sm text-slate-500 dark:text-slate-400">
+                      <p className="text-sm text-sky-100/80">
                         {isAdmin
                           ? 'Try a different keyword, clear your search, or add a new linked button.'
                           : 'Try a different keyword or clear your search to view all ward applications.'}
@@ -662,7 +751,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => setSearchQuery('')}
-                          className="min-h-[40px] px-4 rounded-lg border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                          className="min-h-[40px] px-4 rounded-lg border border-white/25 text-sm font-medium text-white hover:bg-white/10"
                         >
                           Clear Search
                         </button>
@@ -670,7 +759,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => openAddButtonModal()}
-                            className="min-h-[40px] px-4 rounded-lg bg-sky-700 hover:bg-sky-800 text-sm font-medium text-white"
+                            className="min-h-[40px] px-4 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-sm font-semibold text-slate-950"
                           >
                             Add Application
                           </button>
@@ -683,24 +772,24 @@ export default function App() {
 
               {/* Pinned Only View */}
               {activeView.type === 'pinned' && (
-                <section>
+                <section className="flex-1 flex flex-col">
                   {pinnedButtons.length > 0 ? (
                     renderButtonGrid(pinnedButtons, { showCategoryMeta: true })
                   ) : (
-                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-12 text-center space-y-3">
-                      <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                    <div className="mt-auto rounded-2xl border border-white/20 bg-slate-950/68 backdrop-blur-md px-6 py-8 text-center space-y-3">
+                      <p className="text-base font-semibold text-white">
                         {normalizedSearch
                           ? `No pinned buttons match "${searchQuery}"`
                           : 'No pinned applications yet'}
                       </p>
-                      <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                      <p className="text-sm text-sky-100/80 max-w-md mx-auto">
                         High-frequency CCU tools pinned by the dashboard admin appear here for quick access.
                       </p>
                       <div className="pt-2">
                         <button
                           type="button"
                           onClick={() => setActiveView({ type: 'all' })}
-                          className="min-h-[40px] px-4 rounded-lg bg-sky-700 hover:bg-sky-800 text-sm font-medium text-white"
+                          className="min-h-[40px] px-4 rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-sm font-medium text-white"
                         >
                           Browse All Applications
                         </button>
@@ -712,22 +801,22 @@ export default function App() {
 
               {/* Recently Opened View */}
               {activeView.type === 'recent' && (
-                <section>
+                <section className="flex-1 flex flex-col">
                   {recentButtons.length > 0 ? (
                     renderButtonGrid(recentButtons, { showCategoryMeta: true })
                   ) : (
-                    <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-12 text-center space-y-3">
-                      <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                    <div className="mt-auto rounded-2xl border border-white/20 bg-slate-950/68 backdrop-blur-md px-6 py-8 text-center space-y-3">
+                      <p className="text-base font-semibold text-white">
                         No applications opened yet
                       </p>
-                      <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                      <p className="text-sm text-sky-100/80 max-w-md mx-auto">
                         Whenever you open an application from this workstation, it will appear here in chronological order for fast re-entry.
                       </p>
                       <div className="pt-2">
                         <button
                           type="button"
                           onClick={() => setActiveView({ type: 'all' })}
-                          className="min-h-[40px] px-4 rounded-lg bg-sky-700 hover:bg-sky-800 text-sm font-medium text-white"
+                          className="min-h-[40px] px-4 rounded-lg bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 text-sm font-medium text-white"
                         >
                           Go to All Applications
                         </button>
@@ -739,7 +828,7 @@ export default function App() {
 
               {/* Single Category View */}
               {activeView.type === 'category' && (
-                <section className="space-y-4">
+                <section className="flex-1 flex flex-col space-y-4">
                   {(() => {
                     const items = matchingButtons.filter(
                       (b) => b.categoryId === activeView.categoryId
@@ -748,13 +837,13 @@ export default function App() {
                       return renderButtonGrid(items, { sectionCategoryId: activeView.categoryId });
                     }
                     return (
-                      <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-6 py-12 text-center space-y-3">
-                        <p className="text-base font-semibold text-slate-900 dark:text-slate-100">
+                      <div className="mt-auto rounded-2xl border border-white/20 bg-slate-950/68 backdrop-blur-md px-6 py-8 text-center space-y-3">
+                        <p className="text-base font-semibold text-white">
                           {normalizedSearch
                             ? `No matches in ${activeViewLabel}`
                             : `${activeViewLabel} has no buttons yet`}
                         </p>
-                        <p className="text-sm text-slate-500 dark:text-slate-400">
+                        <p className="text-sm text-sky-100/80">
                           {isAdmin
                             ? 'Add a linked application button directly to this category.'
                             : 'No clinical applications have been added to this category yet.'}
@@ -764,7 +853,7 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => openAddButtonModal(activeView.categoryId)}
-                              className="min-h-[40px] px-4 rounded-lg bg-sky-700 hover:bg-sky-800 text-sm font-medium text-white inline-flex items-center gap-2"
+                              className="min-h-[40px] px-4 rounded-lg bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-sm font-semibold text-slate-950 inline-flex items-center gap-2"
                             >
                               <Plus className="w-4 h-4" />
                               <span>Add Button</span>
@@ -842,7 +931,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 shadow-xl flex items-center gap-3"
+          className="fixed bottom-5 right-5 z-50 max-w-sm rounded-xl border border-sky-700/40 bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 shadow-xl flex items-center gap-3"
         >
           <span className="text-sm leading-snug">{toast.message}</span>
           {toast.undoAction && isAdmin && (
