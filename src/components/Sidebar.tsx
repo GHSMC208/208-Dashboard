@@ -4,7 +4,6 @@ import {
   ChevronUp,
   Clock,
   FolderPlus,
-  HeartPulse,
   LayoutGrid,
   Moon,
   Pencil,
@@ -14,6 +13,8 @@ import {
   X,
 } from 'lucide-react';
 import type { ActiveView, AppCategory, AppLinkItem, DashboardSettings } from '../types/dashboard';
+
+const HOSPITAL_LOGO_SRC = '/assets/aistudio/Gemini_Generated_Image_56af168d.png';
 
 interface SidebarProps {
   settings: DashboardSettings;
@@ -82,31 +83,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const sidebarContent = (
     <div className="flex flex-col h-full bg-white/88 dark:bg-slate-950/72 border-r border-white/25 dark:border-white/10 backdrop-blur-md">
-      {/* Unit Station Summary */}
-      <div className="px-4 py-3.5 border-b border-sky-100/80 dark:border-white/10 flex items-center justify-between gap-2 bg-gradient-to-r from-sky-50/70 via-white/50 to-teal-50/60 dark:from-slate-900/70 dark:via-slate-900/50 dark:to-sky-950/40">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-sky-500 via-blue-600 to-teal-500 text-white shadow-sm shadow-sky-500/25 flex items-center justify-center shrink-0">
-            <HeartPulse className="w-5 h-5" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <div className="font-display text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate">
-              Ward 208 Station
-            </div>
-            {settings.stationSubtitle && (
-              <div className="text-[11px] font-medium text-sky-700 dark:text-sky-400 truncate">
-                {settings.stationSubtitle}
-              </div>
-            )}
-          </div>
+      {/* Official Government Hospitals Brand Showcase */}
+      <div className="px-4 pt-4 pb-3.5 border-b border-sky-100/80 dark:border-white/10 bg-gradient-to-b from-sky-50/75 via-white/60 to-white/40 dark:from-slate-900/75 dark:via-slate-900/55 dark:to-sky-950/35">
+        <div className="relative rounded-xl bg-white px-4 py-3.5 shadow-sm ring-1 ring-slate-200/80 dark:ring-white/15">
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close navigation"
+            className="lg:hidden absolute top-1.5 right-1.5 w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100"
+          >
+            <X className="w-4 h-4" />
+          </button>
+          <img
+            src={HOSPITAL_LOGO_SRC}
+            alt="Government Hospitals"
+            className="w-full max-h-36 object-contain mx-auto block"
+          />
         </div>
-        <button
-          type="button"
-          onClick={onCloseMobile}
-          aria-label="Close navigation"
-          className="lg:hidden w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-        >
-          <X className="w-5 h-5" />
-        </button>
+        <div className="mt-2.5 text-center">
+          <div className="font-display text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate">
+            Ward 208 Station
+          </div>
+          {settings.stationSubtitle && (
+            <div className="text-[11px] font-medium text-sky-700 dark:text-sky-300 truncate mt-0.5">
+              {settings.stationSubtitle}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Navigation List */}
@@ -350,7 +353,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       {/* Desktop Static Sidebar positioned cleanly below top banner + ECG strip */}
-      <aside className="hidden lg:block w-64 shrink-0 h-[calc(100vh-6.25rem)] sticky top-[6.25rem]">
+      <aside className="hidden lg:block w-64 shrink-0 h-[calc(100vh-7.25rem)] sticky top-[7.25rem]">
         {sidebarContent}
       </aside>
 

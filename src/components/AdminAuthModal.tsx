@@ -91,7 +91,24 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
         className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-200 dark:border-slate-800">
+        <div className="relative px-6 pt-5 pb-4 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-b from-slate-50 to-white dark:from-slate-900 dark:to-slate-900">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="absolute top-3.5 right-3.5 w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+          >
+            <X className="w-5 h-5" />
+          </button>
+
+          <div className="mx-auto mb-3.5 w-fit rounded-xl bg-white px-4 py-2.5 shadow-sm ring-1 ring-slate-200/80">
+            <img
+              src="/assets/aistudio/Gemini_Generated_Image_56af168d.png"
+              alt="Government Hospitals"
+              className="h-20 w-auto object-contain block"
+            />
+          </div>
+
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0 mt-0.5">
               {needsSetup ? (
@@ -114,14 +131,6 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close modal"
-            className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="px-6 py-5 space-y-4">

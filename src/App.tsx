@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   FolderPlus,
-  HeartPulse,
   Lock,
   LogOut,
   Menu,
@@ -29,6 +28,7 @@ import { useDashboardStore, type ButtonInput } from './hooks/useDashboardStore';
 import type { ActiveView, AppCategory, AppLinkItem } from './types/dashboard';
 
 const APP_DISPLAY_TITLE = '208 CCU Nursing Dashboard';
+const HOSPITAL_LOGO_SRC = '/assets/aistudio/Gemini_Generated_Image_56af168d.png';
 
 export default function App() {
   const {
@@ -312,9 +312,9 @@ export default function App() {
 
       {/* Full-Width Sticky Clinical Header + Live Animated ECG Waveform */}
       <div className="sticky top-0 z-30 shadow-lg shadow-slate-950/35">
-        <header className="h-16 px-4 sm:px-6 lg:px-8 bg-gradient-to-r from-slate-950/75 via-sky-950/70 to-teal-950/75 backdrop-blur-md border-b border-white/15 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-          {/* Left Zone: Mobile Menu + Video Controls + Active View Context */}
-          <div className="flex items-center gap-2 min-w-0">
+        <header className="h-20 px-4 sm:px-6 lg:px-8 bg-gradient-to-r from-slate-950/80 via-sky-950/75 to-teal-950/80 backdrop-blur-md border-b border-white/15 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+          {/* Left Zone: Mobile Menu + Prominent Hospital Logo + Video Controls */}
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
@@ -324,7 +324,20 @@ export default function App() {
               <Menu className="w-5 h-5" />
             </button>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveView({ type: 'all' })}
+              aria-label="Government Hospitals — return to all applications"
+              className="rounded-xl bg-white px-2.5 sm:px-3.5 py-1.5 shadow-md ring-1 ring-white/50 hover:bg-sky-50 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+            >
+              <img
+                src={HOSPITAL_LOGO_SRC}
+                alt="Government Hospitals"
+                className="h-11 sm:h-14 w-auto object-contain block"
+              />
+            </button>
+
+            <div className="hidden sm:flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setVideoPlaying((p) => !p)}
@@ -348,11 +361,6 @@ export default function App() {
                 )}
               </button>
             </div>
-
-            <div className="hidden xl:flex items-center gap-2 text-xs font-medium text-sky-100/90 min-w-0 truncate pl-1.5">
-              <HeartPulse className="w-4 h-4 text-emerald-300 shrink-0" aria-hidden="true" />
-              <span className="truncate">{activeViewLabel}</span>
-            </div>
           </div>
 
           {/* Center Zone: ALWAYS Large Centered Application Title */}
@@ -360,7 +368,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setActiveView({ type: 'all' })}
-              className="font-display text-lg sm:text-2xl lg:text-[28px] font-bold tracking-tight text-white drop-shadow-sm hover:text-sky-100 transition-colors leading-none whitespace-nowrap truncate max-w-[54vw] sm:max-w-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded-md px-1 py-0.5"
+              className="font-display text-lg sm:text-2xl lg:text-[30px] font-bold tracking-tight text-white drop-shadow-sm hover:text-sky-100 transition-colors leading-none whitespace-nowrap truncate max-w-[46vw] sm:max-w-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 rounded-md px-1 py-0.5"
             >
               {APP_DISPLAY_TITLE}
             </button>
@@ -632,8 +640,12 @@ export default function App() {
                   {!normalizedSearch && state.buttons.length === 0 && (
                     <div className="mt-auto rounded-2xl border border-white/20 bg-slate-950/68 backdrop-blur-md px-6 py-5 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="flex items-center gap-4 min-w-0">
-                        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-600 text-white shadow-sm shadow-emerald-500/30 flex items-center justify-center shrink-0">
-                          <HeartPulse className="w-5 h-5" aria-hidden="true" />
+                        <div className="rounded-xl bg-white px-3 py-2 shadow-sm ring-1 ring-white/40 shrink-0">
+                          <img
+                            src={HOSPITAL_LOGO_SRC}
+                            alt="Government Hospitals"
+                            className="h-14 sm:h-16 w-auto object-contain block"
+                          />
                         </div>
                         <div className="min-w-0">
                           <h2 className="font-display text-base sm:text-lg font-bold text-white">
