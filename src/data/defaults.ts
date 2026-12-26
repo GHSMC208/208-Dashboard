@@ -10,7 +10,7 @@ export function createDefaultDashboardState(): DashboardState {
       density: 'comfortable',
       theme: 'system',
       showUrls: false,
-      openInNewTab: true,
+      openInNewTab: false,
     },
     categories: [{ id: 'general', name: 'General', order: 0 }],
     buttons: [],
