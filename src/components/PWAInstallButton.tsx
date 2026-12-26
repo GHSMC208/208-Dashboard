@@ -107,11 +107,11 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               </button>
 
               <div className="flex items-center gap-3.5 pr-10">
-                <div className="w-14 h-14 rounded-2xl bg-white p-1.5 shadow-md ring-1 ring-slate-200 shrink-0 flex items-center justify-center">
+                <div className="w-14 h-14 rounded-2xl overflow-hidden shadow-md ring-1 ring-slate-200 dark:ring-slate-700 shrink-0 bg-[#053343]">
                   <img
                     src="/pwa-192x192.png"
                     alt="208 CCU App Icon"
-                    className="w-full h-full object-contain rounded-xl"
+                    className="w-full h-full object-cover block"
                   />
                 </div>
                 <div className="min-w-0">

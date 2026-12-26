@@ -24,8 +24,8 @@ export default defineConfig(() => {
           short_name: '208 CCU',
           description:
             '208 CCU Nursing Dashboard — Government Hospitals clinical application launcher for Coronary Care Unit workstations.',
-          theme_color: '#082f49',
-          background_color: '#020617',
+          theme_color: '#053343',
+          background_color: '#053343',
           display: 'standalone',
           start_url: '/',
           scope: '/',
