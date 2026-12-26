@@ -30,7 +30,7 @@ import { useDashboardStore, type ButtonInput } from './hooks/useDashboardStore';
 import type { ActiveView, AppCategory, AppLinkItem } from './types/dashboard';
 
 const APP_DISPLAY_TITLE = '208 CCU Nursing Dashboard';
-const HOSPITAL_LOGO_SRC = '/assets/aistudio/Gemini_Generated_Image_56af168d.png';
+const HOSPITAL_LOGO_SRC = '/assets/aistudio/Gemini_Generated_Image2_fb13f958.jpeg';
 
 export default function App() {
   const {
@@ -330,12 +330,12 @@ export default function App() {
               type="button"
               onClick={() => setActiveView({ type: 'all' })}
               aria-label="Government Hospitals — return to all applications"
-              className="rounded-xl bg-white px-2.5 sm:px-3.5 py-1.5 shadow-md ring-1 ring-white/50 hover:bg-sky-50 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+              className="rounded-xl bg-[#053343] p-0.5 shadow-md ring-1 ring-amber-300/45 hover:ring-amber-300/80 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 overflow-hidden"
             >
               <img
                 src={HOSPITAL_LOGO_SRC}
                 alt="Government Hospitals"
-                className="h-10 sm:h-12 md:h-14 w-auto object-contain block"
+                className="h-12 w-12 sm:h-14 sm:w-14 md:h-16 md:w-16 object-cover rounded-[10px] block"
               />
             </button>
 
@@ -647,11 +647,11 @@ export default function App() {
                   {!normalizedSearch && state.buttons.length === 0 && (
                     <div className="mt-auto rounded-2xl border border-white/20 bg-slate-950/68 backdrop-blur-md px-6 py-5 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
                       <div className="flex items-center gap-4 min-w-0">
-                        <div className="rounded-xl bg-white px-3 py-2 shadow-sm ring-1 ring-white/40 shrink-0">
+                        <div className="rounded-xl bg-[#053343] p-0.5 shadow-sm ring-1 ring-amber-300/45 shrink-0 overflow-hidden">
                           <img
                             src={HOSPITAL_LOGO_SRC}
                             alt="Government Hospitals"
-                            className="h-14 sm:h-16 w-auto object-contain block"
+                            className="h-16 w-16 sm:h-18 sm:w-18 object-cover rounded-[10px] block"
                           />
                         </div>
                         <div className="min-w-0">

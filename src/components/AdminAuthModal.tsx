@@ -101,11 +101,11 @@ export const AdminAuthModal: React.FC<AdminAuthModalProps> = ({
             <X className="w-5 h-5" />
           </button>
 
-          <div className="mx-auto mb-3.5 w-fit rounded-xl bg-white px-4 py-2.5 shadow-sm ring-1 ring-slate-200/80">
+          <div className="mx-auto mb-3.5 w-fit rounded-2xl bg-[#053343] p-1 shadow-md ring-1 ring-amber-300/40 overflow-hidden">
             <img
-              src="/assets/aistudio/Gemini_Generated_Image_56af168d.png"
+              src="/assets/aistudio/Gemini_Generated_Image2_fb13f958.jpeg"
               alt="Government Hospitals"
-              className="h-20 w-auto object-contain block"
+              className="h-24 w-24 object-cover rounded-xl block"
             />
           </div>
 

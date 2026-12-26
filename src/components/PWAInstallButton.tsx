@@ -95,7 +95,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
             className="w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Header with Official App Icon */}
+            {/* Header with Official Dark App Icon */}
             <div className="relative px-5 pt-5 pb-4 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-b from-sky-50/70 to-white dark:from-slate-900 dark:to-slate-900">
               <button
                 type="button"
@@ -208,17 +208,6 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
                 </ol>
               ) : (
                 <div className="space-y-4">
-                  {isInstallable && (
-                    <button
-                      type="button"
-                      onClick={() => void handleTriggerInstall()}
-                      className="w-full min-h-[44px] px-4 rounded-xl bg-gradient-to-r from-sky-600 to-teal-600 hover:from-sky-500 hover:to-teal-500 text-sm font-semibold text-white inline-flex items-center justify-center gap-2 shadow-sm"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Install Directly on Android</span>
-                    </button>
-                  )}
-
                   <ol className="space-y-3.5 text-sm text-slate-700 dark:text-slate-200">
                     <li className="flex items-start gap-3">
                       <span className="w-7 h-7 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-700 dark:text-sky-300 font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
