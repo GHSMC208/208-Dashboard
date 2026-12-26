@@ -55,6 +55,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
     return () => window.clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen, onCloseMobile]);
+
   const pinnedCount = buttons.filter((b) => b.pinned).length;
   const recentCount = buttons.filter((b) => Boolean(b.lastOpenedAt)).length;
 
@@ -81,9 +90,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
       document.documentElement.classList.contains('dark'));
 
   const sidebarContent = (
-    <div className="flex flex-col h-full bg-white/96 dark:bg-slate-950/92 lg:bg-white/88 lg:dark:bg-slate-950/72 border-r border-white/25 dark:border-white/10 backdrop-blur-md">
+    <div className="flex flex-col h-full max-h-full overflow-hidden bg-white/96 dark:bg-slate-950/95 lg:bg-white/88 lg:dark:bg-slate-950/72 border-r border-white/25 dark:border-white/10 backdrop-blur-md">
       {/* Unit Station Summary */}
-      <div className="px-4 py-3.5 border-b border-sky-100/80 dark:border-white/10 flex items-center justify-between gap-2 bg-gradient-to-r from-sky-50/70 via-white/50 to-teal-50/60 dark:from-slate-900/70 dark:via-slate-900/50 dark:to-sky-950/40">
+      <div className="px-4 py-3 border-b border-sky-100/80 dark:border-white/10 flex items-center justify-between gap-2 shrink-0 bg-gradient-to-r from-sky-50/70 via-white/50 to-teal-50/60 dark:from-slate-900/70 dark:via-slate-900/50 dark:to-sky-950/40">
         <div className="min-w-0">
           <div className="font-display text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 truncate">
             Ward 208 Station
@@ -105,7 +114,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Navigation List */}
-      <nav aria-label="Dashboard sections" className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+      <nav aria-label="Dashboard sections" className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-3.5 space-y-5">
         <div className="space-y-1">
           <button
             type="button"
@@ -297,7 +306,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* Bottom Utility Area: 24h Ward Clock & Quick Controls */}
-      <div className="p-3 border-t border-sky-100/80 dark:border-white/10 space-y-2.5 bg-slate-50/65 dark:bg-slate-950/60">
+      <div className="shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-sky-100/80 dark:border-white/10 space-y-2.5 bg-slate-50/65 dark:bg-slate-950/60">
         <div className="rounded-lg bg-slate-900/90 dark:bg-slate-950/90 border border-slate-700/60 px-3.5 py-2.5 flex items-baseline justify-between gap-2">
           <span className="font-mono text-lg font-medium tabular-nums text-emerald-400">
             {timeString}
@@ -347,23 +356,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       {/* Desktop Static Sidebar positioned cleanly below top banner + ECG strip */}
-      <aside className="hidden lg:block w-64 shrink-0 h-[calc(100vh-7.25rem)] sticky top-[7.25rem]">
+      <aside className="hidden lg:block relative z-10 w-64 shrink-0 h-[calc(100vh-7.25rem)] sticky top-[7.25rem]">
         {sidebarContent}
       </aside>
 
-      {/* Mobile Slide-Over Drawer */}
+      {/* Mobile Slide-Over Drawer anchored cleanly below the sticky header so all items stay 100% visible */}
       {mobileOpen && (
         <div
-          className="fixed inset-0 z-40 lg:hidden flex"
+          className="fixed inset-x-0 top-28 sm:top-[120px] md:top-[116px] bottom-0 z-30 lg:hidden flex"
           role="dialog"
           aria-modal="true"
           aria-label="Dashboard navigation"
         >
           <div
-            className="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-slate-950/55 backdrop-blur-[2px]"
             onClick={onCloseMobile}
           />
-          <div className="relative z-10 w-72 max-w-[85vw] h-full">{sidebarContent}</div>
+          <div className="relative z-10 w-72 max-w-[85vw] h-full shadow-2xl">
+            {sidebarContent}
+          </div>
         </div>
       )}
     </>

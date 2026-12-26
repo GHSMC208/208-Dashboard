@@ -313,17 +313,22 @@ export default function App() {
       <FullFrameCardiacVideo isPlaying={videoPlaying} isMuted={videoMuted} />
 
       {/* Full-Width Sticky Clinical Header + Live Animated ECG Waveform */}
-      <div className="sticky top-0 z-30 shadow-lg shadow-slate-950/35">
-        <header className="px-3 sm:px-6 lg:px-8 py-2.5 md:py-0 md:h-20 bg-gradient-to-r from-slate-950/85 via-sky-950/80 to-teal-950/85 backdrop-blur-md border-b border-white/15 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-x-2 gap-y-2 md:gap-3">
-          {/* Left Zone: Mobile Menu + Prominent Hospital Logo + Video Controls */}
+      <div className="sticky top-0 z-40 shadow-lg shadow-slate-950/35">
+        <header className="px-3 sm:px-6 lg:px-8 py-2 md:py-0 h-28 sm:h-[120px] md:h-20 bg-gradient-to-r from-slate-950/90 via-sky-950/85 to-teal-950/90 backdrop-blur-md border-b border-white/15 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-x-2 gap-y-1.5 md:gap-3">
+          {/* Left Zone: Mobile Menu Toggle + Prominent Hospital Logo + Video Controls */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 order-1">
             <button
               type="button"
-              onClick={() => setMobileSidebarOpen(true)}
-              aria-label="Open navigation menu"
-              className="lg:hidden w-11 h-11 -ml-1 inline-flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white transition-colors shrink-0"
+              onClick={() => setMobileSidebarOpen((open) => !open)}
+              aria-expanded={mobileSidebarOpen}
+              aria-label={mobileSidebarOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              className={`lg:hidden w-11 h-11 -ml-1 inline-flex items-center justify-center rounded-xl border text-white transition-colors shrink-0 ${
+                mobileSidebarOpen
+                  ? 'bg-sky-500/35 border-sky-300/60 hover:bg-sky-500/45'
+                  : 'bg-white/10 hover:bg-white/20 border-white/15'
+              }`}
             >
-              <Menu className="w-5 h-5" />
+              {mobileSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
             <button
@@ -455,7 +460,7 @@ export default function App() {
       </div>
 
       {/* Workspace Body: Sidebar + Main Content */}
-      <div className="relative z-10 flex-1 flex min-w-0">
+      <div className="relative flex-1 flex min-w-0">
         <Sidebar
           settings={state.settings}
           categories={state.categories}
@@ -476,7 +481,7 @@ export default function App() {
         />
 
         {/* Main Scroll Viewport */}
-        <main className="flex-1 flex flex-col w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7 gap-7 min-w-0">
+        <main className="relative z-10 flex-1 flex flex-col w-full max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7 gap-7 min-w-0">
           {/* Admin Customize Mode Banner */}
           {isAdmin && isCustomizing && (
             <div className="rounded-xl border border-sky-400/40 bg-slate-950/75 backdrop-blur-md px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
