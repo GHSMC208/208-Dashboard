@@ -165,7 +165,7 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
                   )}
                 </div>
                 {item.description && (
-                  <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400 line-clamp-2 leading-relaxed">
+                  <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed whitespace-pre-line break-words">
                     {item.description}
                   </p>
                 )}
@@ -274,32 +274,30 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
               theme.focusRing,
             ].join(' ')}
           >
-            <div className={`flex items-start gap-3.5 ${isAdmin ? 'pr-28 sm:pr-24' : 'pr-6'}`}>
-              <div
-                className={`${iconBoxClass} ${theme.iconBg} ${theme.iconText} flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.03]`}
-              >
-                <AppIcon name={item.icon} className={iconSizeClass} />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <h3 className={`${titleClass} text-slate-900 dark:text-white truncate`}>
-                    {item.title}
-                  </h3>
-                  <ArrowUpRight
-                    className={`w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${theme.subtleAccentText} opacity-80 group-hover:opacity-100`}
-                    aria-hidden="true"
-                  />
+            <div className="flex flex-col gap-2">
+              <div className={`flex items-center gap-3.5 ${isAdmin ? 'pr-28 sm:pr-24' : 'pr-6'}`}>
+                <div
+                  className={`${iconBoxClass} ${theme.iconBg} ${theme.iconText} flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.03]`}
+                >
+                  <AppIcon name={item.icon} className={iconSizeClass} />
                 </div>
-                {item.description && (
-                  <p
-                    className={`mt-1 text-slate-700 dark:text-slate-300 leading-relaxed ${
-                      density === 'compact' ? 'text-[13px] sm:text-xs line-clamp-1' : 'text-[13px] sm:text-xs line-clamp-2'
-                    }`}
-                  >
-                    {item.description}
-                  </p>
-                )}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <h3 className={`${titleClass} text-slate-900 dark:text-white truncate`}>
+                      {item.title}
+                    </h3>
+                    <ArrowUpRight
+                      className={`w-4 h-4 shrink-0 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 ${theme.subtleAccentText} opacity-80 group-hover:opacity-100`}
+                      aria-hidden="true"
+                    />
+                  </div>
+                </div>
               </div>
+              {item.description && (
+                <p className="text-[13px] sm:text-xs text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line break-words">
+                  {item.description}
+                </p>
+              )}
             </div>
 
             {metadataParts.length > 0 && (
@@ -422,15 +420,15 @@ export const AppButtonPreview: React.FC<AppButtonPreviewProps> = ({
             >
               <AppIcon name={icon} className="w-5 h-5" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <span className="text-[15px] font-semibold text-slate-900 dark:text-slate-100 truncate">
                   {title.trim() || 'Application Name'}
                 </span>
                 <ArrowUpRight className={`w-4 h-4 shrink-0 ${theme.subtleAccentText}`} aria-hidden="true" />
               </div>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 line-clamp-2">
-                {description.trim() || 'Short description of what this clinical tool opens'}
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed whitespace-pre-line break-words">
+                {description.trim() || 'Full description of what this clinical tool opens'}
               </p>
             </div>
           </div>

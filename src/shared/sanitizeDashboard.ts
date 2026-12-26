@@ -161,7 +161,7 @@ export function sanitizeDashboardState(raw: unknown): DashboardState {
             id: b.id.trim().slice(0, 64) || `btn-${idx}`,
             title: b.title.trim().slice(0, 64) || 'Untitled App',
             url: safeUrl || 'https://example.local',
-            description: typeof b.description === 'string' ? b.description.trim().slice(0, 140) : '',
+            description: typeof b.description === 'string' ? b.description.trim().slice(0, 600) : '',
             categoryId: validCategoryIds.has(b.categoryId) ? b.categoryId : fallbackCategoryId,
             icon,
             color,

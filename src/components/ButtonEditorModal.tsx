@@ -269,14 +269,14 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
             >
               Description
             </label>
-            <input
+            <textarea
               id="btn-desc"
-              type="text"
-              maxLength={140}
+              rows={3}
+              maxLength={600}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Brief summary shown below the title (e.g., 12-lead ECG archive & waveforms)"
-              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              placeholder="Full description or instructions shown on the application card (e.g., 12-lead ECG archive, waveforms, and bedside guidelines)"
+              className="w-full px-3 py-2 text-base sm:text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500 resize-y"
             />
           </div>
 
