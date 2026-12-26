@@ -276,7 +276,7 @@ export default function App() {
               options?.showCategoryMeta ? categoryMap.get(item.categoryId)?.name : undefined
             }
             density={state.settings.density}
-            showUrls={state.settings.showUrls}
+            showUrls={isAdmin && state.settings.showUrls}
             openInNewTab={state.settings.openInNewTab}
             isAdmin={isAdmin}
             isCustomizing={isAdmin && isCustomizing}
@@ -546,7 +546,7 @@ export default function App() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search apps or URLs..."
+                  placeholder="Search ward applications..."
                   aria-label="Search CCU Ward applications"
                   className="w-full min-h-[44px] sm:min-h-[40px] pl-10 pr-9 text-base sm:text-sm rounded-lg border border-white/25 bg-slate-950/68 backdrop-blur-md text-white placeholder:text-sky-200/75 focus:outline-none focus:ring-2 focus:ring-emerald-400/70 shadow-sm"
                 />

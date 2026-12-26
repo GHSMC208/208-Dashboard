@@ -274,7 +274,7 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
               theme.focusRing,
             ].join(' ')}
           >
-            <div className={`flex items-start gap-3.5 ${isAdmin ? 'pr-28 sm:pr-24' : 'pr-14 sm:pr-10'}`}>
+            <div className={`flex items-start gap-3.5 ${isAdmin ? 'pr-28 sm:pr-24' : 'pr-6'}`}>
               <div
                 className={`${iconBoxClass} ${theme.iconBg} ${theme.iconText} flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.03]`}
               >
@@ -322,56 +322,54 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
             )}
           </a>
 
-          {/* Sibling Quick Controls (always clear & tappable on mobile touchscreens; hover-reveal on desktop) */}
-          <div className="absolute top-3 right-2.5 sm:top-3.5 sm:right-3 z-10 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-150">
-            <button
-              type="button"
-              onClick={handleCopy}
-              aria-label={`Copy URL for ${item.title}`}
-              title="Copy link URL"
-              className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg bg-white/95 dark:bg-slate-800/95 border border-slate-200/80 dark:border-slate-700 shadow-xs text-slate-600 dark:text-slate-200 hover:text-slate-900 hover:bg-white dark:hover:text-white dark:hover:bg-slate-700 transition-colors"
-            >
-              {copied ? <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4 sm:w-3.5 sm:h-3.5" />}
-            </button>
-            {isAdmin && (
-              <>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onTogglePin(item.id);
-                  }}
-                  aria-label={item.pinned ? `Unpin ${item.title}` : `Pin ${item.title}`}
-                  title={item.pinned ? 'Unpin' : 'Pin to Quick Access'}
-                  className={`w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg border shadow-xs transition-colors ${
-                    item.pinned
-                      ? 'border-sky-300 dark:border-sky-600 text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/90'
-                      : 'border-slate-200/80 dark:border-slate-700 bg-white/95 dark:bg-slate-800/95 text-slate-600 dark:text-slate-200 hover:text-slate-900 hover:bg-white dark:hover:text-white dark:hover:bg-slate-700'
-                  }`}
-                >
-                  <Pin className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onEdit(item);
-                  }}
-                  aria-label={`Edit ${item.title}`}
-                  title="Edit button"
-                  className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg bg-white/95 dark:bg-slate-800/95 border border-slate-200/80 dark:border-slate-700 shadow-xs text-slate-600 dark:text-slate-200 hover:text-slate-900 hover:bg-white dark:hover:text-white dark:hover:bg-slate-700 transition-colors"
-                >
-                  <Pencil className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                </button>
-              </>
-            )}
-          </div>
+          {/* Admin-only Sibling Quick Controls (always clear & tappable on mobile touchscreens; hover-reveal on desktop) */}
+          {isAdmin && (
+            <div className="absolute top-3 right-2.5 sm:top-3.5 sm:right-3 z-10 flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-150">
+              <button
+                type="button"
+                onClick={handleCopy}
+                aria-label={`Copy URL for ${item.title}`}
+                title="Copy link URL"
+                className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg bg-white/95 dark:bg-slate-800/95 border border-slate-200/80 dark:border-slate-700 shadow-xs text-slate-600 dark:text-slate-200 hover:text-slate-900 hover:bg-white dark:hover:text-white dark:hover:bg-slate-700 transition-colors"
+              >
+                {copied ? <Check className="w-4 h-4 sm:w-3.5 sm:h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4 sm:w-3.5 sm:h-3.5" />}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onTogglePin(item.id);
+                }}
+                aria-label={item.pinned ? `Unpin ${item.title}` : `Pin ${item.title}`}
+                title={item.pinned ? 'Unpin' : 'Pin to Quick Access'}
+                className={`w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg border shadow-xs transition-colors ${
+                  item.pinned
+                    ? 'border-sky-300 dark:border-sky-600 text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/90'
+                    : 'border-slate-200/80 dark:border-slate-700 bg-white/95 dark:bg-slate-800/95 text-slate-600 dark:text-slate-200 hover:text-slate-900 hover:bg-white dark:hover:text-white dark:hover:bg-slate-700'
+                }`}
+              >
+                <Pin className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEdit(item);
+                }}
+                aria-label={`Edit ${item.title}`}
+                title="Edit button"
+                className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg bg-white/95 dark:bg-slate-800/95 border border-slate-200/80 dark:border-slate-700 shadow-xs text-slate-600 dark:text-slate-200 hover:text-slate-900 hover:bg-white dark:hover:text-white dark:hover:bg-slate-700 transition-colors"
+              >
+                <Pencil className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              </button>
+            </div>
+          )}
 
           {item.pinned && (
             <div
-              className={`pointer-events-none absolute top-4 ${
-                isAdmin ? 'hidden sm:block right-3.5' : 'right-13 sm:right-3.5'
-              } ${theme.subtleAccentText} opacity-85 sm:group-hover:opacity-0 sm:group-focus-within:opacity-0 transition-opacity duration-150`}
+              className={`pointer-events-none absolute top-4 right-3.5 ${
+                isAdmin ? 'hidden sm:block sm:group-hover:opacity-0 sm:group-focus-within:opacity-0' : ''
+              } ${theme.subtleAccentText} opacity-85 transition-opacity duration-150`}
               aria-hidden="true"
             >
               <Pin className="w-3.5 h-3.5" />
