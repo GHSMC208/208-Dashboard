@@ -232,14 +232,66 @@ export function createApiApp(): Express {
   const app = express();
   app.set('trust proxy', 1);
 
+  const MAX_BODY_BYTES = 256 * 1024;
   const jsonParser = express.json({ limit: '256kb' });
   app.use((req: Request, res: Response, next: NextFunction) => {
-    // Vercel Node functions may pre-parse req.body before invoking Express
+    // Vercel Node functions may pre-parse req.body as an object, Buffer, or JSON string
+    if (Buffer.isBuffer(req.body)) {
+      if (req.body.byteLength > MAX_BODY_BYTES) {
+        res.status(413).json({ error: 'Request payload is too large.' });
+        return;
+      }
+      if (req.body.byteLength === 0) {
+        req.body = {};
+        next();
+        return;
+      }
+      try {
+        req.body = JSON.parse(req.body.toString('utf8'));
+        next();
+        return;
+      } catch {
+        res.status(400).json({ error: 'Invalid JSON request body.' });
+        return;
+      }
+    }
+
+    if (typeof req.body === 'string') {
+      if (Buffer.byteLength(req.body, 'utf8') > MAX_BODY_BYTES) {
+        res.status(413).json({ error: 'Request payload is too large.' });
+        return;
+      }
+      const trimmed = req.body.trim();
+      if (!trimmed) {
+        req.body = {};
+        next();
+        return;
+      }
+      try {
+        req.body = JSON.parse(trimmed);
+        next();
+        return;
+      } catch {
+        res.status(400).json({ error: 'Invalid JSON request body.' });
+        return;
+      }
+    }
+
     if (req.body && typeof req.body === 'object') {
       next();
       return;
     }
+
     jsonParser(req, res, next);
+  });
+
+  // Return clean JSON error on malformed JSON request bodies
+  app.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
+    if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
+      res.status(400).json({ error: 'Invalid JSON request body.' });
+      return;
+    }
+    next(err);
   });
 
   const requireAdmin = async (
@@ -402,6 +454,20 @@ export function createApiApp(): Express {
     } catch {
       res.status(500).json({ error: 'Could not save dashboard configuration.' });
     }
+  });
+
+  // Public: Health check endpoint for Vercel & uptime verification
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({
+      ok: true,
+      storageMode: getStorageMode(),
+    });
+  });
+
+  // Clean JSON 404 for unknown /api/* endpoints (non-/api routes pass through to SPA)
+  app.use('/api', (_req: Request, res: Response) => {
+    res.status(404).json({ error: 'API endpoint not found.' });
   });
 
   return app;
