@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createDefaultDashboardState } from '../data/defaults';
-import { sanitizeDashboardState } from '../shared/sanitizeDashboard';
+import { sanitizeDashboardState, sanitizeIconImageUrl } from '../shared/sanitizeDashboard';
 import type {
   AppCategory,
   AppLinkItem,
   DashboardSettings,
   DashboardState,
   GridDensity,
+  QuickLinkItem,
   TelephoneDepartment,
   TelephoneEntry,
   ThemeMode,
@@ -94,6 +95,14 @@ export interface TelephoneEntryInput {
   name: string;
   extension: string;
   secondary?: string;
+}
+
+export interface QuickLinkInput {
+  title: string;
+  url: string;
+  icon: QuickLinkItem['icon'];
+  color: QuickLinkItem['color'];
+  customIconUrl?: string;
 }
 
 export interface ToastNotice {
@@ -993,6 +1002,100 @@ export function useDashboardStore() {
     [serverState, persistAdminChange]
   );
 
+  // Admin-only Right-Side Quick Links mutations
+  const addQuickLink = useCallback(
+    (input: QuickLinkInput) => {
+      const normalizedUrl = normalizeAppUrl(input.url);
+      const trimmedTitle = input.title.trim().slice(0, 48);
+      if (!normalizedUrl || !trimmedTitle) return;
+
+      const prev = serverState;
+      const newLink: QuickLinkItem = {
+        id: generateId('qlink'),
+        title: trimmedTitle,
+        url: normalizedUrl,
+        icon: input.icon,
+        color: input.color,
+        customIconUrl: sanitizeIconImageUrl(input.customIconUrl || ''),
+        order: prev.quickLinks.length,
+      };
+      const next: DashboardState = {
+        ...prev,
+        quickLinks: [...prev.quickLinks, newLink],
+      };
+      void persistAdminChange(next, prev, `Added quick link "${newLink.title}"`);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const updateQuickLink = useCallback(
+    (id: string, input: QuickLinkInput) => {
+      const normalizedUrl = normalizeAppUrl(input.url);
+      const trimmedTitle = input.title.trim().slice(0, 48);
+      if (!normalizedUrl || !trimmedTitle) return;
+
+      const prev = serverState;
+      const next: DashboardState = {
+        ...prev,
+        quickLinks: prev.quickLinks.map((q) =>
+          q.id === id
+            ? {
+                ...q,
+                title: trimmedTitle,
+                url: normalizedUrl,
+                icon: input.icon,
+                color: input.color,
+                customIconUrl: sanitizeIconImageUrl(input.customIconUrl || ''),
+              }
+            : q
+        ),
+      };
+      void persistAdminChange(next, prev, `Updated quick link "${trimmedTitle}"`);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const moveQuickLink = useCallback(
+    (id: string, direction: 'prev' | 'next') => {
+      const prev = serverState;
+      const ordered = [...prev.quickLinks].sort((a, b) => a.order - b.order);
+      const idx = ordered.findIndex((q) => q.id === id);
+      if (idx === -1) return;
+      const targetIdx = direction === 'prev' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= ordered.length) return;
+
+      const temp = ordered[idx];
+      ordered[idx] = ordered[targetIdx];
+      ordered[targetIdx] = temp;
+
+      const next: DashboardState = {
+        ...prev,
+        quickLinks: ordered.map((q, i) => ({ ...q, order: i })),
+      };
+      void persistAdminChange(next, prev);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const deleteQuickLink = useCallback(
+    (id: string) => {
+      const prev = serverState;
+      const target = prev.quickLinks.find((q) => q.id === id);
+      if (!target) return;
+
+      const next: DashboardState = {
+        ...prev,
+        quickLinks: prev.quickLinks
+          .filter((q) => q.id !== id)
+          .map((q, idx) => ({ ...q, order: idx })),
+      };
+      void persistAdminChange(next, prev, `Removed quick link "${target.title}"`, () => {
+        void persistAdminChange(prev, next, `Restored quick link "${target.title}"`);
+      });
+    },
+    [serverState, persistAdminChange]
+  );
+
   return {
     state,
     auth,
@@ -1032,5 +1135,9 @@ export function useDashboardStore() {
     addDirectoryEntry,
     updateDirectoryEntry,
     deleteDirectoryEntry,
+    addQuickLink,
+    updateQuickLink,
+    moveQuickLink,
+    deleteQuickLink,
   };
 }

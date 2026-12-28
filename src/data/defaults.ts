@@ -16,5 +16,6 @@ export function createDefaultDashboardState(): DashboardState {
     categories: [{ id: 'general', name: 'General', order: 0 }],
     buttons: [],
     telephoneDirectory: createDefaultTelephoneDirectory(),
+    quickLinks: [],
   };
 }

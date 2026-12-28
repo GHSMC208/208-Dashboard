@@ -23,6 +23,8 @@ import { CategoryModal } from './components/CategoryModal';
 import { FullFrameCardiacVideo } from './components/FullFrameCardiacVideo';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
+import { QuickLinkModal } from './components/QuickLinkModal';
+import { QuickLinksMobileStrip, QuickLinksPanel } from './components/QuickLinksPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
 import { TelephoneDepartmentModal } from './components/TelephoneDepartmentModal';
@@ -31,12 +33,14 @@ import { TelephoneEntryModal } from './components/TelephoneEntryModal';
 import {
   useDashboardStore,
   type ButtonInput,
+  type QuickLinkInput,
   type TelephoneEntryInput,
 } from './hooks/useDashboardStore';
 import type {
   ActiveView,
   AppCategory,
   AppLinkItem,
+  QuickLinkItem,
   TelephoneDepartment,
   TelephoneEntry,
 } from './types/dashboard';
@@ -84,6 +88,10 @@ export default function App() {
     addDirectoryEntry,
     updateDirectoryEntry,
     deleteDirectoryEntry,
+    addQuickLink,
+    updateQuickLink,
+    moveQuickLink,
+    deleteQuickLink,
   } = useDashboardStore();
 
   const isAdmin = auth.isAdmin;
@@ -119,6 +127,10 @@ export default function App() {
   const [telDeptModalOpen, setTelDeptModalOpen] = useState(false);
   const [editingTelDept, setEditingTelDept] = useState<TelephoneDepartment | null>(null);
 
+  // Quick Links Admin modal state
+  const [quickLinkModalOpen, setQuickLinkModalOpen] = useState(false);
+  const [editingQuickLink, setEditingQuickLink] = useState<QuickLinkItem | null>(null);
+
   // Drag and drop state
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
@@ -134,6 +146,7 @@ export default function App() {
       setSettingsModalOpen(false);
       setTelEntryModalOpen(false);
       setTelDeptModalOpen(false);
+      setQuickLinkModalOpen(false);
     }
   }, [isAdmin]);
 
@@ -320,6 +333,28 @@ export default function App() {
       updateDirectoryDepartment(editingId, name);
     } else {
       addDirectoryDepartment(name);
+    }
+  };
+
+  // Quick Links Admin modal handlers
+  const openAddQuickLinkModal = () => {
+    if (!isAdmin) return;
+    setEditingQuickLink(null);
+    setQuickLinkModalOpen(true);
+  };
+
+  const openEditQuickLinkModal = (item: QuickLinkItem) => {
+    if (!isAdmin) return;
+    setEditingQuickLink(item);
+    setQuickLinkModalOpen(true);
+  };
+
+  const handleSaveQuickLink = (input: QuickLinkInput, editingId?: string) => {
+    if (!isAdmin) return;
+    if (editingId) {
+      updateQuickLink(editingId, input);
+    } else {
+      addQuickLink(input);
     }
   };
 
@@ -709,6 +744,15 @@ export default function App() {
             </div>
           </div>
 
+          {/* Mobile & Tablet Quick Links Strip (hidden on lg+ where right-side panel is shown) */}
+          <QuickLinksMobileStrip
+            quickLinks={state.quickLinks}
+            openInNewTab={state.settings.openInNewTab}
+            isAdmin={isAdmin}
+            onAdd={openAddQuickLinkModal}
+            onEdit={openEditQuickLinkModal}
+          />
+
           {/* Loading Skeleton */}
           {loading ? (
             <div className={`grid ${gridColsClass}`} aria-label="Loading applications">
@@ -1022,6 +1066,18 @@ export default function App() {
             </>
           )}
         </main>
+
+        {/* Right-Side Sticky Quick Links Dock (Desktop lg+) */}
+        <QuickLinksPanel
+          quickLinks={state.quickLinks}
+          openInNewTab={state.settings.openInNewTab}
+          isAdmin={isAdmin}
+          isCustomizing={isAdmin && isCustomizing}
+          onAdd={openAddQuickLinkModal}
+          onEdit={openEditQuickLinkModal}
+          onMove={moveQuickLink}
+          onDelete={deleteQuickLink}
+        />
       </div>
 
       {/* Admin Sign-In / First-Run Setup Modal */}
@@ -1101,6 +1157,17 @@ export default function App() {
             }}
             onSave={handleSaveTelDept}
             onDelete={deleteDirectoryDepartment}
+          />
+
+          <QuickLinkModal
+            isOpen={quickLinkModalOpen}
+            editingLink={editingQuickLink}
+            onClose={() => {
+              setQuickLinkModalOpen(false);
+              setEditingQuickLink(null);
+            }}
+            onSave={handleSaveQuickLink}
+            onDelete={deleteQuickLink}
           />
         </>
       )}

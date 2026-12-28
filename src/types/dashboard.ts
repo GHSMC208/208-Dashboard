@@ -98,12 +98,23 @@ export interface TelephoneDirectory {
   departments: TelephoneDepartment[];
 }
 
+export interface QuickLinkItem {
+  id: string;
+  title: string;
+  url: string;
+  icon: AppIconName;
+  color: AccentColor;
+  customIconUrl?: string;
+  order: number;
+}
+
 export interface DashboardState {
   version: number;
   settings: DashboardSettings;
   categories: AppCategory[];
   buttons: AppLinkItem[];
   telephoneDirectory: TelephoneDirectory;
+  quickLinks: QuickLinkItem[];
 }
 
 export type ActiveView =

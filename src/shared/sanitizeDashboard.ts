@@ -5,6 +5,7 @@ import type {
   AppLinkItem,
   DashboardSettings,
   DashboardState,
+  QuickLinkItem,
   TelephoneDepartment,
   TelephoneDirectory,
   TelephoneEntry,
@@ -59,6 +60,25 @@ const MAX_CATEGORIES = 40;
 const MAX_BUTTONS = 200;
 const MAX_DIRECTORY_DEPARTMENTS = 100;
 const MAX_ENTRIES_PER_DEPARTMENT = 200;
+const MAX_QUICK_LINKS = 40;
+
+const ALLOWED_ICON_IMAGE_PROTOCOLS = new Set(['https:', 'http:']);
+
+export function sanitizeIconImageUrl(raw: string): string {
+  const trimmed = raw.trim().slice(0, 2048);
+  if (!trimmed) return '';
+  if (trimmed.startsWith('//')) return '';
+  if (trimmed.startsWith('/')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (ALLOWED_ICON_IMAGE_PROTOCOLS.has(parsed.protocol)) {
+      return trimmed;
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
 
 export function sanitizeUrl(raw: string): string {
   const trimmed = raw.trim().slice(0, 2048);
@@ -237,11 +257,38 @@ export function sanitizeDashboardState(raw: unknown): DashboardState {
         }
       : defaults.telephoneDirectory;
 
+  const quickLinks: QuickLinkItem[] = Array.isArray(candidate.quickLinks)
+    ? candidate.quickLinks
+        .slice(0, MAX_QUICK_LINKS)
+        .filter((q): q is QuickLinkItem =>
+          Boolean(q && typeof q.id === 'string' && typeof q.title === 'string')
+        )
+        .map((q, idx): QuickLinkItem => {
+          const safeUrl = sanitizeUrl(typeof q.url === 'string' ? q.url : '');
+          const icon: AppIconName = ALLOWED_ICONS.has(q.icon) ? q.icon : 'globe';
+          const color: AccentColor = ALLOWED_COLORS.has(q.color) ? q.color : 'sky';
+          const safeCustomIcon =
+            typeof q.customIconUrl === 'string' ? sanitizeIconImageUrl(q.customIconUrl) : '';
+          return {
+            id: q.id.trim().slice(0, 64) || `qlink-${idx}`,
+            title: q.title.trim().slice(0, 48) || 'Quick Link',
+            url: safeUrl || 'https://example.local',
+            icon,
+            color,
+            customIconUrl: safeCustomIcon,
+            order: typeof q.order === 'number' && Number.isFinite(q.order) ? q.order : idx,
+          };
+        })
+        .sort((a, b) => a.order - b.order)
+        .map((q, idx) => ({ ...q, order: idx }))
+    : defaults.quickLinks;
+
   return {
     version: 1,
     settings,
     categories: safeCategories,
     buttons,
     telephoneDirectory,
+    quickLinks,
   };
 }
