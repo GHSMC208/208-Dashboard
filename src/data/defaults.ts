@@ -1,4 +1,5 @@
 import type { DashboardState } from '../types/dashboard.ts';
+import { createDefaultTelephoneDirectory } from './telephoneDirectoryDefaults.ts';
 
 // Safe initial state. Real ward links can be added by an administrator.
 export function createDefaultDashboardState(): DashboardState {
@@ -14,5 +15,6 @@ export function createDefaultDashboardState(): DashboardState {
     },
     categories: [{ id: 'general', name: 'General', order: 0 }],
     buttons: [],
+    telephoneDirectory: createDefaultTelephoneDirectory(),
   };
 }

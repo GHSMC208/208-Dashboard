@@ -1,0 +1,559 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
+  FolderPlus,
+  Pencil,
+  Phone,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
+import type {
+  TelephoneDepartment,
+  TelephoneDirectory,
+  TelephoneEntry,
+} from '../types/dashboard';
+
+interface TelephoneDirectoryViewProps {
+  directory: TelephoneDirectory;
+  searchQuery: string;
+  isAdmin: boolean;
+  onCopyText: (value: string, label: string) => void;
+  onUpdateOperators: (operatorLabel: string, doctorsOperatorLabel: string) => void;
+  onAddDepartment: () => void;
+  onEditDepartment: (department: TelephoneDepartment) => void;
+  onMoveDepartment: (departmentId: string, direction: 'up' | 'down') => void;
+  onAddEntry: (departmentId?: string) => void;
+  onEditEntry: (departmentId: string, entry: TelephoneEntry) => void;
+  onDeleteEntry: (departmentId: string, entryId: string) => void;
+}
+
+function extractFirstDialableNumber(text: string): string | null {
+  const match = text.match(/\+?\d[\d\s]{2,}/);
+  if (!match) return null;
+  const digits = match[0].replace(/\s+/g, '');
+  return digits.length >= 3 ? digits : null;
+}
+
+export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
+  directory,
+  searchQuery,
+  isAdmin,
+  onCopyText,
+  onUpdateOperators,
+  onAddDepartment,
+  onEditDepartment,
+  onMoveDepartment,
+  onAddEntry,
+  onEditEntry,
+  onDeleteEntry,
+}) => {
+  const [selectedDeptId, setSelectedDeptId] = useState<string>('all');
+  const [numbersOnly, setNumbersOnly] = useState<boolean>(false);
+
+  // Inline Admin Operator Editor
+  const [editingOperators, setEditingOperators] = useState(false);
+  const [operatorDraft, setOperatorDraft] = useState('');
+  const [doctorsOperatorDraft, setDoctorsOperatorDraft] = useState('');
+
+  const orderedDepartments = useMemo(
+    () => [...directory.departments].sort((a, b) => a.order - b.order),
+    [directory.departments]
+  );
+
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+
+  const filteredDepartments = useMemo(() => {
+    const scope =
+      selectedDeptId === 'all'
+        ? orderedDepartments
+        : orderedDepartments.filter((d) => d.id === selectedDeptId);
+
+    return scope
+      .map((dept) => {
+        const deptNameMatches =
+          normalizedSearch.length > 0 && dept.name.toLowerCase().includes(normalizedSearch);
+
+        const filteredEntries = dept.entries.filter((entry) => {
+          const hasNumber = Boolean(entry.extension.trim() || (entry.secondary || '').trim());
+          if (numbersOnly && !hasNumber) return false;
+          if (!normalizedSearch || deptNameMatches) return true;
+          return (
+            entry.name.toLowerCase().includes(normalizedSearch) ||
+            entry.extension.toLowerCase().includes(normalizedSearch) ||
+            (entry.secondary || '').toLowerCase().includes(normalizedSearch)
+          );
+        });
+
+        return {
+          department: dept,
+          entries: filteredEntries,
+          deptNameMatches,
+        };
+      })
+      .filter(({ entries, deptNameMatches }) => {
+        if (normalizedSearch) {
+          return deptNameMatches || entries.length > 0;
+        }
+        if (numbersOnly) {
+          return entries.length > 0;
+        }
+        return true;
+      });
+  }, [orderedDepartments, selectedDeptId, normalizedSearch, numbersOnly]);
+
+  const totalMatchesCount = useMemo(
+    () => filteredDepartments.reduce((sum, item) => sum + item.entries.length, 0),
+    [filteredDepartments]
+  );
+
+  const startEditingOperators = () => {
+    setOperatorDraft(directory.operatorLabel);
+    setDoctorsOperatorDraft(directory.doctorsOperatorLabel);
+    setEditingOperators(true);
+  };
+
+  const handleSaveOperators = (e: React.FormEvent) => {
+    e.preventDefault();
+    onUpdateOperators(operatorDraft, doctorsOperatorDraft);
+    setEditingOperators(false);
+  };
+
+  return (
+    <div className="flex-1 flex flex-col gap-5">
+      {/* Hospital Operator Quick-Reference Bar */}
+      <section
+        aria-label="Hospital operator numbers"
+        className="rounded-xl border border-white/20 bg-slate-950/78 backdrop-blur-md px-4 sm:px-5 py-3.5 shadow-md"
+      >
+        {editingOperators && isAdmin ? (
+          <form onSubmit={handleSaveOperators} className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label
+                  htmlFor="op-main"
+                  className="block text-xs font-medium text-sky-200 mb-1"
+                >
+                  Main Hospital Operator
+                </label>
+                <input
+                  id="op-main"
+                  type="text"
+                  maxLength={120}
+                  value={operatorDraft}
+                  onChange={(e) => setOperatorDraft(e.target.value)}
+                  placeholder="SMC Operator: 0"
+                  className="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-white/25 bg-slate-900/90 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="op-drs"
+                  className="block text-xs font-medium text-sky-200 mb-1"
+                >
+                  Doctors Contacts Operator
+                </label>
+                <input
+                  id="op-drs"
+                  type="text"
+                  maxLength={120}
+                  value={doctorsOperatorDraft}
+                  onChange={(e) => setDoctorsOperatorDraft(e.target.value)}
+                  placeholder="For Drs Contacts Operator: 7799"
+                  className="w-full min-h-[40px] px-3 py-1.5 text-sm rounded-lg border border-white/25 bg-slate-900/90 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400"
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingOperators(false)}
+                className="min-h-[36px] px-3 rounded-lg text-xs font-medium text-sky-100 hover:bg-white/10 inline-flex items-center gap-1 whitespace-nowrap"
+              >
+                <X className="w-3.5 h-3.5" />
+                <span>Cancel</span>
+              </button>
+              <button
+                type="submit"
+                className="min-h-[36px] px-3.5 rounded-lg text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 inline-flex items-center gap-1 whitespace-nowrap"
+              >
+                <Check className="w-3.5 h-3.5" />
+                <span>Save Operators</span>
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white">
+              <div className="inline-flex items-center gap-2 font-medium">
+                <Phone className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
+                <span className="font-mono tabular-nums font-semibold tracking-wide">
+                  {directory.operatorLabel || 'SMC Operator: 0'}
+                </span>
+              </div>
+              <span className="hidden sm:inline text-white/30" aria-hidden="true">
+                ·
+              </span>
+              <div className="font-mono tabular-nums font-semibold text-sky-200 tracking-wide">
+                {directory.doctorsOperatorLabel || 'For Drs Contacts Operator: 7799'}
+              </div>
+            </div>
+
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={startEditingOperators}
+                className="min-h-[36px] px-3 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 text-xs font-medium text-sky-100 hover:text-white inline-flex items-center gap-1.5 self-start md:self-auto whitespace-nowrap shrink-0"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>Edit Operators</span>
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* Filter & Admin Controls Row */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 min-w-0">
+          <div className="sm:w-72">
+            <label htmlFor="directory-dept-filter" className="sr-only">
+              Filter by department
+            </label>
+            <select
+              id="directory-dept-filter"
+              value={selectedDeptId}
+              onChange={(e) => setSelectedDeptId(e.target.value)}
+              className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-sm rounded-lg border border-white/25 bg-slate-950/72 backdrop-blur-md text-white focus:outline-none focus:ring-2 focus:ring-emerald-400/70"
+            >
+              <option value="all">
+                All Departments ({orderedDepartments.length})
+              </option>
+              {orderedDepartments.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name} ({d.entries.length})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div
+            role="group"
+            aria-label="Filter contacts"
+            className="inline-flex items-center gap-0.5 p-1 rounded-lg bg-slate-950/72 backdrop-blur-md border border-white/25 self-start"
+          >
+            <button
+              type="button"
+              onClick={() => setNumbersOnly(false)}
+              className={`min-h-[36px] sm:min-h-[32px] px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                !numbersOnly
+                  ? 'bg-sky-500 text-white shadow-xs'
+                  : 'text-sky-100/85 hover:text-white'
+              }`}
+            >
+              All Listed
+            </button>
+            <button
+              type="button"
+              onClick={() => setNumbersOnly(true)}
+              className={`min-h-[36px] sm:min-h-[32px] px-3 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                numbersOnly
+                  ? 'bg-sky-500 text-white shadow-xs'
+                  : 'text-sky-100/85 hover:text-white'
+              }`}
+            >
+              With Numbers Only
+            </button>
+          </div>
+        </div>
+
+        {/* Admin-Only Directory Management Actions */}
+        {isAdmin && (
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onAddDepartment}
+              className="min-h-[40px] px-3.5 rounded-lg border border-white/25 bg-slate-950/75 hover:bg-slate-900/90 text-xs sm:text-sm font-medium text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
+            >
+              <FolderPlus className="w-4 h-4 text-sky-300" />
+              <span>Add Department</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                onAddEntry(selectedDeptId !== 'all' ? selectedDeptId : undefined)
+              }
+              className="min-h-[40px] px-3.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-xs sm:text-sm font-semibold text-slate-950 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 shadow-sm"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Contact</span>
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Results Summary Line */}
+      <div className="flex items-center justify-between gap-3 text-xs text-sky-100/85 drop-shadow-[0_1px_3px_rgba(2,6,23,0.85)]">
+        <span className="font-mono tabular-nums">
+          {filteredDepartments.length} department
+          {filteredDepartments.length === 1 ? '' : 's'} · {totalMatchesCount} contact
+          {totalMatchesCount === 1 ? '' : 's'}
+        </span>
+        {selectedDeptId !== 'all' && (
+          <button
+            type="button"
+            onClick={() => setSelectedDeptId('all')}
+            className="text-xs font-medium text-sky-200 hover:text-white underline underline-offset-2 whitespace-nowrap"
+          >
+            Show all departments
+          </button>
+        )}
+      </div>
+
+      {/* Department Tables */}
+      {filteredDepartments.length === 0 ? (
+        <div className="rounded-2xl border border-white/20 bg-slate-950/72 backdrop-blur-md px-6 py-10 text-center space-y-3">
+          <p className="text-base font-semibold text-white">
+            {normalizedSearch
+              ? `No directory contacts matched "${searchQuery}"`
+              : 'No telephone directory entries to display'}
+          </p>
+          <p className="text-sm text-sky-100/80 max-w-md mx-auto">
+            {normalizedSearch
+              ? 'Try searching by department name, room name, or extension digits.'
+              : isAdmin
+                ? 'Add a department or contact entry to populate the ward telephone directory.'
+                : 'Try switching to "All Listed" or clearing your filter.'}
+          </p>
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
+            {numbersOnly && (
+              <button
+                type="button"
+                onClick={() => setNumbersOnly(false)}
+                className="min-h-[40px] px-4 rounded-lg border border-white/25 text-sm font-medium text-white hover:bg-white/10 whitespace-nowrap"
+              >
+                Show All Listed
+              </button>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => onAddEntry()}
+                className="min-h-[40px] px-4 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-sm font-semibold text-slate-950 inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add Contact</span>
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {filteredDepartments.map(({ department, entries }) => {
+            const deptIndex = orderedDepartments.findIndex((d) => d.id === department.id);
+            return (
+              <section
+                key={department.id}
+                aria-labelledby={`tel-dept-${department.id}`}
+                className="rounded-xl border border-slate-200/85 dark:border-white/15 bg-white/95 dark:bg-slate-900/92 backdrop-blur-md shadow-sm overflow-hidden"
+              >
+                {/* Department Header */}
+                <div className="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-950/75 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-baseline gap-2.5 min-w-0">
+                    <h2
+                      id={`tel-dept-${department.id}`}
+                      className="font-display text-base font-bold text-slate-900 dark:text-slate-100 truncate"
+                    >
+                      {department.name}
+                    </h2>
+                    <span className="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">
+                      {entries.length}
+                    </span>
+                  </div>
+
+                  {isAdmin && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => onAddEntry(department.id)}
+                        className="min-h-[34px] px-2.5 rounded-lg bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/70 dark:hover:bg-sky-900/70 text-xs font-semibold text-sky-700 dark:text-sky-300 inline-flex items-center gap-1 transition-colors whitespace-nowrap"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onMoveDepartment(department.id, 'up')}
+                        disabled={deptIndex <= 0}
+                        aria-label={`Move ${department.name} up`}
+                        title="Move department up"
+                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                      >
+                        <ChevronUp className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onMoveDepartment(department.id, 'down')}
+                        disabled={deptIndex === orderedDepartments.length - 1}
+                        aria-label={`Move ${department.name} down`}
+                        title="Move department down"
+                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-30 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                      >
+                        <ChevronDown className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onEditDepartment(department)}
+                        aria-label={`Edit or delete ${department.name}`}
+                        title="Rename or delete department"
+                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Entries Table */}
+                {entries.length === 0 ? (
+                  <div className="px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span>No extensions added for {department.name} yet.</span>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => onAddEntry(department.id)}
+                        className="text-xs font-semibold text-sky-700 hover:text-sky-800 dark:text-sky-400 dark:hover:text-sky-300 inline-flex items-center gap-1 self-start sm:self-auto whitespace-nowrap"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add first extension</span>
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-slate-200/80 dark:border-slate-800 text-xs font-semibold text-slate-500 dark:text-slate-400 bg-slate-50/40 dark:bg-slate-950/30">
+                          <th className="py-2.5 pl-4 sm:pl-5 pr-3 font-medium">
+                            Name / Location
+                          </th>
+                          <th className="py-2.5 px-3 font-medium">Tel - Extension</th>
+                          <th className="py-2.5 px-3 font-medium hidden sm:table-cell">
+                            Other / Alternate
+                          </th>
+                          <th className="py-2.5 pl-2 pr-4 sm:pr-5 font-medium text-right w-28">
+                            Actions
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
+                        {entries.map((entry) => {
+                          const primaryExt = entry.extension.trim();
+                          const secondaryExt = (entry.secondary || '').trim();
+                          const copyValue =
+                            primaryExt && secondaryExt
+                              ? `${primaryExt} (${secondaryExt})`
+                              : primaryExt || secondaryExt;
+                          const dialTarget = extractFirstDialableNumber(
+                            primaryExt || secondaryExt
+                          );
+
+                          return (
+                            <tr
+                              key={entry.id}
+                              className="hover:bg-sky-50/55 dark:hover:bg-slate-800/45 transition-colors"
+                            >
+                              <td className="py-2.5 pl-4 sm:pl-5 pr-3 font-medium text-slate-900 dark:text-slate-100 align-middle">
+                                <div>{entry.name}</div>
+                                {secondaryExt && (
+                                  <div className="sm:hidden mt-0.5 text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                                    {secondaryExt}
+                                  </div>
+                                )}
+                              </td>
+
+                              <td className="py-2.5 px-3 font-mono tabular-nums text-slate-800 dark:text-sky-200 align-middle">
+                                {primaryExt ? (
+                                  <span className="font-medium">{primaryExt}</span>
+                                ) : (
+                                  <span className="text-slate-400 dark:text-slate-600">—</span>
+                                )}
+                              </td>
+
+                              <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-300 hidden sm:table-cell align-middle">
+                                {secondaryExt ? (
+                                  <span>{secondaryExt}</span>
+                                ) : (
+                                  <span className="text-slate-300 dark:text-slate-700">—</span>
+                                )}
+                              </td>
+
+                              <td className="py-2 pl-2 pr-4 sm:pr-5 text-right align-middle">
+                                <div className="inline-flex items-center justify-end gap-1">
+                                  {dialTarget && (
+                                    <a
+                                      href={`tel:${dialTarget}`}
+                                      aria-label={`Dial ${entry.name} (${dialTarget})`}
+                                      title={`Dial ${dialTarget}`}
+                                      className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/60 transition-colors"
+                                    >
+                                      <Phone className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                    </a>
+                                  )}
+
+                                  {copyValue && (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        onCopyText(copyValue, `${department.name} — ${entry.name}`)
+                                      }
+                                      aria-label={`Copy number for ${entry.name}`}
+                                      title="Copy extension"
+                                      className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors"
+                                    >
+                                      <Copy className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                    </button>
+                                  )}
+
+                                  {isAdmin && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => onEditEntry(department.id, entry)}
+                                        aria-label={`Edit ${entry.name}`}
+                                        title="Edit contact"
+                                        className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg text-sky-700 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-950/60 transition-colors"
+                                      >
+                                        <Pencil className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => onDeleteEntry(department.id, entry.id)}
+                                        aria-label={`Delete ${entry.name}`}
+                                        title="Delete contact"
+                                        className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/60 transition-colors"
+                                      >
+                                        <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+                                      </button>
+                                    </>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};

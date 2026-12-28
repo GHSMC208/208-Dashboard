@@ -7,6 +7,8 @@ import type {
   DashboardSettings,
   DashboardState,
   GridDensity,
+  TelephoneDepartment,
+  TelephoneEntry,
   ThemeMode,
 } from '../types/dashboard';
 import { normalizeAppUrl } from '../utils/url';
@@ -86,6 +88,12 @@ export interface ButtonInput {
   size: AppLinkItem['size'];
   pinned: boolean;
   accessNote?: string;
+}
+
+export interface TelephoneEntryInput {
+  name: string;
+  extension: string;
+  secondary?: string;
 }
 
 export interface ToastNotice {
@@ -738,6 +746,253 @@ export function useDashboardStore() {
     void persistAdminChange(fresh, prev, 'Dashboard restored to CCU Ward defaults');
   }, [serverState, persistAdminChange]);
 
+  // Admin-only Telephone Directory mutations
+  const updateDirectoryOperators = useCallback(
+    (operatorLabel: string, doctorsOperatorLabel: string) => {
+      const prev = serverState;
+      const next: DashboardState = {
+        ...prev,
+        telephoneDirectory: {
+          ...prev.telephoneDirectory,
+          operatorLabel: operatorLabel.trim().slice(0, 120),
+          doctorsOperatorLabel: doctorsOperatorLabel.trim().slice(0, 120),
+        },
+      };
+      void persistAdminChange(next, prev, 'Updated hospital operator numbers');
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const addDirectoryDepartment = useCallback(
+    (name: string): TelephoneDepartment => {
+      const prev = serverState;
+      const trimmed = name.trim().slice(0, 80);
+      const newDept: TelephoneDepartment = {
+        id: generateId('dept'),
+        name: trimmed || 'New Department',
+        order: prev.telephoneDirectory.departments.length,
+        entries: [],
+      };
+      const next: DashboardState = {
+        ...prev,
+        telephoneDirectory: {
+          ...prev.telephoneDirectory,
+          departments: [...prev.telephoneDirectory.departments, newDept],
+        },
+      };
+      void persistAdminChange(next, prev, `Added department "${newDept.name}"`);
+      return newDept;
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const updateDirectoryDepartment = useCallback(
+    (id: string, name: string) => {
+      const trimmed = name.trim().slice(0, 80);
+      if (!trimmed) return;
+      const prev = serverState;
+      const next: DashboardState = {
+        ...prev,
+        telephoneDirectory: {
+          ...prev.telephoneDirectory,
+          departments: prev.telephoneDirectory.departments.map((d) =>
+            d.id === id ? { ...d, name: trimmed } : d
+          ),
+        },
+      };
+      void persistAdminChange(next, prev, `Renamed department to "${trimmed}"`);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const moveDirectoryDepartment = useCallback(
+    (id: string, direction: 'up' | 'down') => {
+      const prev = serverState;
+      const ordered = [...prev.telephoneDirectory.departments].sort((a, b) => a.order - b.order);
+      const idx = ordered.findIndex((d) => d.id === id);
+      if (idx === -1) return;
+      const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+      if (targetIdx < 0 || targetIdx >= ordered.length) return;
+
+      const temp = ordered[idx];
+      ordered[idx] = ordered[targetIdx];
+      ordered[targetIdx] = temp;
+
+      const next: DashboardState = {
+        ...prev,
+        telephoneDirectory: {
+          ...prev.telephoneDirectory,
+          departments: ordered.map((d, i) => ({ ...d, order: i })),
+        },
+      };
+      void persistAdminChange(next, prev);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const deleteDirectoryDepartment = useCallback(
+    (id: string) => {
+      const prev = serverState;
+      const target = prev.telephoneDirectory.departments.find((d) => d.id === id);
+      if (!target) return;
+
+      const remaining = prev.telephoneDirectory.departments
+        .filter((d) => d.id !== id)
+        .map((d, idx) => ({ ...d, order: idx }));
+
+      const next: DashboardState = {
+        ...prev,
+        telephoneDirectory: {
+          ...prev.telephoneDirectory,
+          departments: remaining,
+        },
+      };
+      void persistAdminChange(next, prev, `Deleted department "${target.name}"`, () => {
+        void persistAdminChange(prev, next, `Restored department "${target.name}"`);
+      });
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const addDirectoryEntry = useCallback(
+    (departmentId: string, input: TelephoneEntryInput) => {
+      const trimmedName = input.name.trim().slice(0, 80);
+      if (!trimmedName) return;
+      const prev = serverState;
+      const targetDept = prev.telephoneDirectory.departments.find((d) => d.id === departmentId);
+      if (!targetDept) return;
+
+      const newEntry: TelephoneEntry = {
+        id: generateId('tel'),
+        name: trimmedName,
+        extension: input.extension.trim().slice(0, 100),
+        secondary: (input.secondary || '').trim().slice(0, 100),
+        order: targetDept.entries.length,
+      };
+
+      const next: DashboardState = {
+        ...prev,
+        telephoneDirectory: {
+          ...prev.telephoneDirectory,
+          departments: prev.telephoneDirectory.departments.map((d) =>
+            d.id === departmentId ? { ...d, entries: [...d.entries, newEntry] } : d
+          ),
+        },
+      };
+      void persistAdminChange(
+        next,
+        prev,
+        `Added "${newEntry.name}" to ${targetDept.name}`
+      );
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const updateDirectoryEntry = useCallback(
+    (
+      fromDepartmentId: string,
+      entryId: string,
+      targetDepartmentId: string,
+      input: TelephoneEntryInput
+    ) => {
+      const trimmedName = input.name.trim().slice(0, 80);
+      if (!trimmedName) return;
+      const prev = serverState;
+      const sourceDept = prev.telephoneDirectory.departments.find((d) => d.id === fromDepartmentId);
+      const existingEntry = sourceDept?.entries.find((e) => e.id === entryId);
+      if (!sourceDept || !existingEntry) return;
+
+      const updatedFields: Pick<TelephoneEntry, 'name' | 'extension' | 'secondary'> = {
+        name: trimmedName,
+        extension: input.extension.trim().slice(0, 100),
+        secondary: (input.secondary || '').trim().slice(0, 100),
+      };
+
+      let nextDepartments: TelephoneDepartment[];
+      if (fromDepartmentId === targetDepartmentId) {
+        nextDepartments = prev.telephoneDirectory.departments.map((d) =>
+          d.id === fromDepartmentId
+            ? {
+                ...d,
+                entries: d.entries.map((e) =>
+                  e.id === entryId ? { ...e, ...updatedFields } : e
+                ),
+              }
+            : d
+        );
+      } else {
+        const destExists = prev.telephoneDirectory.departments.some(
+          (d) => d.id === targetDepartmentId
+        );
+        if (!destExists) return;
+        nextDepartments = prev.telephoneDirectory.departments.map((d) => {
+          if (d.id === fromDepartmentId) {
+            return {
+              ...d,
+              entries: d.entries
+                .filter((e) => e.id !== entryId)
+                .map((e, idx) => ({ ...e, order: idx })),
+            };
+          }
+          if (d.id === targetDepartmentId) {
+            return {
+              ...d,
+              entries: [
+                ...d.entries,
+                {
+                  ...existingEntry,
+                  ...updatedFields,
+                  order: d.entries.length,
+                },
+              ],
+            };
+          }
+          return d;
+        });
+      }
+
+      const next: DashboardState = {
+        ...prev,
+        telephoneDirectory: {
+          ...prev.telephoneDirectory,
+          departments: nextDepartments,
+        },
+      };
+      void persistAdminChange(next, prev, `Saved changes to "${trimmedName}"`);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const deleteDirectoryEntry = useCallback(
+    (departmentId: string, entryId: string) => {
+      const prev = serverState;
+      const dept = prev.telephoneDirectory.departments.find((d) => d.id === departmentId);
+      const target = dept?.entries.find((e) => e.id === entryId);
+      if (!dept || !target) return;
+
+      const next: DashboardState = {
+        ...prev,
+        telephoneDirectory: {
+          ...prev.telephoneDirectory,
+          departments: prev.telephoneDirectory.departments.map((d) =>
+            d.id === departmentId
+              ? {
+                  ...d,
+                  entries: d.entries
+                    .filter((e) => e.id !== entryId)
+                    .map((e, idx) => ({ ...e, order: idx })),
+                }
+              : d
+          ),
+        },
+      };
+      void persistAdminChange(next, prev, `Deleted "${target.name}"`, () => {
+        void persistAdminChange(prev, next, `Restored "${target.name}"`);
+      });
+    },
+    [serverState, persistAdminChange]
+  );
+
   return {
     state,
     auth,
@@ -769,5 +1024,13 @@ export function useDashboardStore() {
     exportConfigJson,
     importConfigJson,
     resetToDefaults,
+    updateDirectoryOperators,
+    addDirectoryDepartment,
+    updateDirectoryDepartment,
+    moveDirectoryDepartment,
+    deleteDirectoryDepartment,
+    addDirectoryEntry,
+    updateDirectoryEntry,
+    deleteDirectoryEntry,
   };
 }

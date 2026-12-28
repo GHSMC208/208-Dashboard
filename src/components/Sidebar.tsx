@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Moon,
   Pencil,
+  Phone,
   Pin,
   Settings,
   Sun,
@@ -19,6 +20,7 @@ interface SidebarProps {
   settings: DashboardSettings;
   categories: AppCategory[];
   buttons: AppLinkItem[];
+  directoryCount: number;
   activeView: ActiveView;
   isAdmin: boolean;
   isCustomizing: boolean;
@@ -36,6 +38,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   settings,
   categories,
   buttons,
+  directoryCount,
   activeView,
   isAdmin,
   isCustomizing,
@@ -200,6 +203,37 @@ export const Sidebar: React.FC<SidebarProps> = ({
               }`}
             >
               {recentCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelect({ type: 'directory' })}
+            className={`w-full min-h-[44px] lg:min-h-[40px] px-3 rounded-lg flex items-center justify-between gap-2 text-sm font-medium transition-colors ${
+              activeView.type === 'directory'
+                ? 'bg-gradient-to-r from-indigo-600 to-sky-600 text-white shadow-sm shadow-indigo-600/20'
+                : 'text-slate-700 hover:bg-indigo-50/80 hover:text-indigo-900 dark:text-slate-200 dark:hover:bg-slate-800/70'
+            }`}
+          >
+            <span className="inline-flex items-center gap-2.5 truncate">
+              <Phone
+                className={`w-4 h-4 shrink-0 ${
+                  activeView.type === 'directory'
+                    ? 'text-white'
+                    : 'text-indigo-600 dark:text-indigo-400'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="truncate">Telephone Directory</span>
+            </span>
+            <span
+              className={`text-xs font-mono tabular-nums shrink-0 ${
+                activeView.type === 'directory'
+                  ? 'text-indigo-100'
+                  : 'text-slate-400 dark:text-slate-500'
+              }`}
+            >
+              {directoryCount}
             </span>
           </button>
         </div>

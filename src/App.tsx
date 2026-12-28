@@ -25,8 +25,21 @@ import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
-import { useDashboardStore, type ButtonInput } from './hooks/useDashboardStore';
-import type { ActiveView, AppCategory, AppLinkItem } from './types/dashboard';
+import { TelephoneDepartmentModal } from './components/TelephoneDepartmentModal';
+import { TelephoneDirectoryView } from './components/TelephoneDirectoryView';
+import { TelephoneEntryModal } from './components/TelephoneEntryModal';
+import {
+  useDashboardStore,
+  type ButtonInput,
+  type TelephoneEntryInput,
+} from './hooks/useDashboardStore';
+import type {
+  ActiveView,
+  AppCategory,
+  AppLinkItem,
+  TelephoneDepartment,
+  TelephoneEntry,
+} from './types/dashboard';
 
 const APP_DISPLAY_TITLE = '208 CCU Nursing Dashboard';
 const HOSPITAL_LOGO_SRC = '/assets/aistudio/Gemini_Generated_Image2_fb13f958.jpeg';
@@ -63,6 +76,14 @@ export default function App() {
     exportConfigJson,
     importConfigJson,
     resetToDefaults,
+    updateDirectoryOperators,
+    addDirectoryDepartment,
+    updateDirectoryDepartment,
+    moveDirectoryDepartment,
+    deleteDirectoryDepartment,
+    addDirectoryEntry,
+    updateDirectoryEntry,
+    deleteDirectoryEntry,
   } = useDashboardStore();
 
   const isAdmin = auth.isAdmin;
@@ -88,6 +109,16 @@ export default function App() {
 
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
 
+  // Telephone Directory Admin modal states
+  const [telEntryModalOpen, setTelEntryModalOpen] = useState(false);
+  const [editingTelEntry, setEditingTelEntry] = useState<{
+    departmentId: string;
+    entry: TelephoneEntry;
+  } | null>(null);
+  const [telEntryDefaultDeptId, setTelEntryDefaultDeptId] = useState<string | undefined>(undefined);
+  const [telDeptModalOpen, setTelDeptModalOpen] = useState(false);
+  const [editingTelDept, setEditingTelDept] = useState<TelephoneDepartment | null>(null);
+
   // Drag and drop state
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
@@ -101,6 +132,8 @@ export default function App() {
       setButtonModalOpen(false);
       setCategoryModalOpen(false);
       setSettingsModalOpen(false);
+      setTelEntryModalOpen(false);
+      setTelDeptModalOpen(false);
     }
   }, [isAdmin]);
 
@@ -230,6 +263,75 @@ export default function App() {
     }
   };
 
+  const handleCopyTelephoneNumber = (value: string, label: string) => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard
+        .writeText(value)
+        .then(() => showToast(`Copied ${value} (${label})`))
+        .catch(() => showToast('Could not copy number automatically'));
+    } else {
+      showToast('Clipboard access unavailable in this browser');
+    }
+  };
+
+  // Telephone Directory Admin modal handlers
+  const openAddTelEntryModal = (departmentId?: string) => {
+    if (!isAdmin) return;
+    setEditingTelEntry(null);
+    setTelEntryDefaultDeptId(departmentId || state.telephoneDirectory.departments[0]?.id);
+    setTelEntryModalOpen(true);
+  };
+
+  const openEditTelEntryModal = (departmentId: string, entry: TelephoneEntry) => {
+    if (!isAdmin) return;
+    setEditingTelEntry({ departmentId, entry });
+    setTelEntryDefaultDeptId(departmentId);
+    setTelEntryModalOpen(true);
+  };
+
+  const handleSaveTelEntry = (
+    departmentId: string,
+    input: TelephoneEntryInput,
+    editing?: { fromDepartmentId: string; entryId: string }
+  ) => {
+    if (!isAdmin) return;
+    if (editing) {
+      updateDirectoryEntry(editing.fromDepartmentId, editing.entryId, departmentId, input);
+    } else {
+      addDirectoryEntry(departmentId, input);
+    }
+  };
+
+  const openAddTelDeptModal = () => {
+    if (!isAdmin) return;
+    setEditingTelDept(null);
+    setTelDeptModalOpen(true);
+  };
+
+  const openEditTelDeptModal = (dept: TelephoneDepartment) => {
+    if (!isAdmin) return;
+    setEditingTelDept(dept);
+    setTelDeptModalOpen(true);
+  };
+
+  const handleSaveTelDept = (name: string, editingId?: string) => {
+    if (!isAdmin) return;
+    if (editingId) {
+      updateDirectoryDepartment(editingId, name);
+    } else {
+      addDirectoryDepartment(name);
+    }
+  };
+
+  const directoryEntryCount = useMemo(
+    () =>
+      state.telephoneDirectory.departments.reduce(
+        (sum, dept) => sum + dept.entries.length,
+        0
+      ),
+    [state.telephoneDirectory.departments]
+  );
+
   const handleToggleTheme = () => {
     const isDark = document.documentElement.classList.contains('dark');
     setLocalTheme(isDark ? 'light' : 'dark');
@@ -247,6 +349,7 @@ export default function App() {
     if (activeView.type === 'all') return 'All Applications';
     if (activeView.type === 'pinned') return 'Pinned Quick Access';
     if (activeView.type === 'recent') return 'Recently Opened';
+    if (activeView.type === 'directory') return 'Telephone Directory';
     return categoryMap.get(activeView.categoryId)?.name || 'Category';
   }, [activeView, categoryMap]);
 
@@ -461,6 +564,7 @@ export default function App() {
           settings={state.settings}
           categories={state.categories}
           buttons={state.buttons}
+          directoryCount={directoryEntryCount}
           activeView={activeView}
           isAdmin={isAdmin}
           isCustomizing={isAdmin && isCustomizing}
@@ -525,13 +629,15 @@ export default function App() {
                 {activeViewLabel}
               </h1>
               <p className="mt-1 text-sm text-sky-100/90 drop-shadow-[0_1px_4px_rgba(2,6,23,0.8)]">
-                {activeCategoryObj?.description
-                  ? activeCategoryObj.description
-                  : activeView.type === 'pinned'
-                    ? 'High-priority clinical tools pinned for immediate one-click access.'
-                    : activeView.type === 'recent'
-                      ? 'Applications launched most recently from this workstation.'
-                      : `${state.buttons.length} linked application${state.buttons.length === 1 ? '' : 's'} across ${state.categories.length} ward categor${state.categories.length === 1 ? 'y' : 'ies'}.`}
+                {activeView.type === 'directory'
+                  ? `${directoryEntryCount} contact${directoryEntryCount === 1 ? '' : 's'} across ${state.telephoneDirectory.departments.length} hospital department${state.telephoneDirectory.departments.length === 1 ? '' : 's'}.`
+                  : activeCategoryObj?.description
+                    ? activeCategoryObj.description
+                    : activeView.type === 'pinned'
+                      ? 'High-priority clinical tools pinned for immediate one-click access.'
+                      : activeView.type === 'recent'
+                        ? 'Applications launched most recently from this workstation.'
+                        : `${state.buttons.length} linked application${state.buttons.length === 1 ? '' : 's'} across ${state.categories.length} ward categor${state.categories.length === 1 ? 'y' : 'ies'}.`}
               </p>
             </div>
 
@@ -547,8 +653,16 @@ export default function App() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search ward applications..."
-                  aria-label="Search CCU Ward applications"
+                  placeholder={
+                    activeView.type === 'directory'
+                      ? 'Search extensions, departments...'
+                      : 'Search ward applications...'
+                  }
+                  aria-label={
+                    activeView.type === 'directory'
+                      ? 'Search Telephone Directory'
+                      : 'Search CCU Ward applications'
+                  }
                   className="w-full min-h-[44px] sm:min-h-[40px] pl-10 pr-9 text-base sm:text-sm rounded-lg border border-white/25 bg-slate-950/68 backdrop-blur-md text-white placeholder:text-sky-200/75 focus:outline-none focus:ring-2 focus:ring-emerald-400/70 shadow-sm"
                 />
                 {searchQuery && (
@@ -563,33 +677,35 @@ export default function App() {
                 )}
               </div>
 
-              {/* Local Workstation Density Segmented Control (available on mobile & desktop) */}
-              <div
-                role="group"
-                aria-label="Button size density"
-                className="flex w-full sm:w-auto items-center gap-0.5 p-1 rounded-lg bg-slate-950/68 backdrop-blur-md border border-white/25"
-              >
-                {(
-                  [
-                    { id: 'compact', label: 'Compact' },
-                    { id: 'comfortable', label: 'Standard' },
-                    { id: 'touch', label: 'Touch' },
-                  ] as const
-                ).map((d) => (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => setLocalDensity(d.id)}
-                    className={`flex-1 sm:flex-initial min-h-[36px] sm:min-h-[32px] px-3 sm:px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-                      state.settings.density === d.id
-                        ? 'bg-sky-500 text-white shadow-xs'
-                        : 'text-sky-100/85 hover:text-white'
-                    }`}
-                  >
-                    {d.label}
-                  </button>
-                ))}
-              </div>
+              {/* Local Workstation Density Segmented Control (for Application Grid views) */}
+              {activeView.type !== 'directory' && (
+                <div
+                  role="group"
+                  aria-label="Button size density"
+                  className="flex w-full sm:w-auto items-center gap-0.5 p-1 rounded-lg bg-slate-950/68 backdrop-blur-md border border-white/25"
+                >
+                  {(
+                    [
+                      { id: 'compact', label: 'Compact' },
+                      { id: 'comfortable', label: 'Standard' },
+                      { id: 'touch', label: 'Touch' },
+                    ] as const
+                  ).map((d) => (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => setLocalDensity(d.id)}
+                      className={`flex-1 sm:flex-initial min-h-[36px] sm:min-h-[32px] px-3 sm:px-2.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
+                        state.settings.density === d.id
+                          ? 'bg-sky-500 text-white shadow-xs'
+                          : 'text-sky-100/85 hover:text-white'
+                      }`}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
@@ -846,6 +962,23 @@ export default function App() {
                 </section>
               )}
 
+              {/* Telephone Directory View */}
+              {activeView.type === 'directory' && (
+                <TelephoneDirectoryView
+                  directory={state.telephoneDirectory}
+                  searchQuery={searchQuery}
+                  isAdmin={isAdmin}
+                  onCopyText={handleCopyTelephoneNumber}
+                  onUpdateOperators={updateDirectoryOperators}
+                  onAddDepartment={openAddTelDeptModal}
+                  onEditDepartment={openEditTelDeptModal}
+                  onMoveDepartment={moveDirectoryDepartment}
+                  onAddEntry={openAddTelEntryModal}
+                  onEditEntry={openEditTelEntryModal}
+                  onDeleteEntry={deleteDirectoryEntry}
+                />
+              )}
+
               {/* Single Category View */}
               {activeView.type === 'category' && (
                 <section className="flex-1 flex flex-col space-y-4">
@@ -942,6 +1075,31 @@ export default function App() {
             onExportJson={exportConfigJson}
             onImportJson={importConfigJson}
             onResetDefaults={resetToDefaults}
+          />
+
+          <TelephoneEntryModal
+            isOpen={telEntryModalOpen}
+            departments={state.telephoneDirectory.departments}
+            defaultDepartmentId={telEntryDefaultDeptId}
+            editingEntry={editingTelEntry}
+            onClose={() => {
+              setTelEntryModalOpen(false);
+              setEditingTelEntry(null);
+            }}
+            onSave={handleSaveTelEntry}
+            onDelete={deleteDirectoryEntry}
+            onQuickAddDepartment={(name) => addDirectoryDepartment(name)}
+          />
+
+          <TelephoneDepartmentModal
+            isOpen={telDeptModalOpen}
+            editingDepartment={editingTelDept}
+            onClose={() => {
+              setTelDeptModalOpen(false);
+              setEditingTelDept(null);
+            }}
+            onSave={handleSaveTelDept}
+            onDelete={deleteDirectoryDepartment}
           />
         </>
       )}

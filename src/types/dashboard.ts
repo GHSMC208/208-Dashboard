@@ -77,15 +77,38 @@ export interface DashboardSettings {
   openInNewTab: boolean;
 }
 
+export interface TelephoneEntry {
+  id: string;
+  name: string;
+  extension: string;
+  secondary?: string;
+  order: number;
+}
+
+export interface TelephoneDepartment {
+  id: string;
+  name: string;
+  order: number;
+  entries: TelephoneEntry[];
+}
+
+export interface TelephoneDirectory {
+  operatorLabel: string;
+  doctorsOperatorLabel: string;
+  departments: TelephoneDepartment[];
+}
+
 export interface DashboardState {
   version: number;
   settings: DashboardSettings;
   categories: AppCategory[];
   buttons: AppLinkItem[];
+  telephoneDirectory: TelephoneDirectory;
 }
 
 export type ActiveView =
   | { type: 'all' }
   | { type: 'pinned' }
   | { type: 'recent' }
+  | { type: 'directory' }
   | { type: 'category'; categoryId: string };

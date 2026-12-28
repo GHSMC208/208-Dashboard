@@ -5,6 +5,9 @@ import type {
   AppLinkItem,
   DashboardSettings,
   DashboardState,
+  TelephoneDepartment,
+  TelephoneDirectory,
+  TelephoneEntry,
 } from '../types/dashboard.ts';
 import { createDefaultDashboardState } from '../data/defaults.ts';
 
@@ -54,6 +57,8 @@ const ALLOWED_ICONS = new Set<AppIconName>([
 
 const MAX_CATEGORIES = 40;
 const MAX_BUTTONS = 200;
+const MAX_DIRECTORY_DEPARTMENTS = 100;
+const MAX_ENTRIES_PER_DEPARTMENT = 200;
 
 export function sanitizeUrl(raw: string): string {
   const trimmed = raw.trim().slice(0, 2048);
@@ -180,10 +185,63 @@ export function sanitizeDashboardState(raw: unknown): DashboardState {
         .map((b, idx) => ({ ...b, order: idx }))
     : defaults.buttons;
 
+  const rawDir = candidate.telephoneDirectory;
+  const telephoneDirectory: TelephoneDirectory =
+    rawDir && typeof rawDir === 'object' && Array.isArray(rawDir.departments)
+      ? {
+          operatorLabel:
+            typeof rawDir.operatorLabel === 'string'
+              ? rawDir.operatorLabel.trim().slice(0, 120)
+              : defaults.telephoneDirectory.operatorLabel,
+          doctorsOperatorLabel:
+            typeof rawDir.doctorsOperatorLabel === 'string'
+              ? rawDir.doctorsOperatorLabel.trim().slice(0, 120)
+              : defaults.telephoneDirectory.doctorsOperatorLabel,
+          departments: rawDir.departments
+            .slice(0, MAX_DIRECTORY_DEPARTMENTS)
+            .filter(
+              (d): d is TelephoneDepartment =>
+                Boolean(d && typeof d.id === 'string' && typeof d.name === 'string')
+            )
+            .map((d, deptIdx): TelephoneDepartment => {
+              const rawEntries = Array.isArray(d.entries) ? d.entries : [];
+              const entries: TelephoneEntry[] = rawEntries
+                .slice(0, MAX_ENTRIES_PER_DEPARTMENT)
+                .filter(
+                  (e): e is TelephoneEntry =>
+                    Boolean(e && typeof e.id === 'string' && typeof e.name === 'string')
+                )
+                .map((e, entryIdx): TelephoneEntry => ({
+                  id: e.id.trim().slice(0, 80) || `tel-entry-${deptIdx}-${entryIdx}`,
+                  name: e.name.trim().slice(0, 80) || 'Unnamed Contact',
+                  extension:
+                    typeof e.extension === 'string' ? e.extension.trim().slice(0, 100) : '',
+                  secondary:
+                    typeof e.secondary === 'string' ? e.secondary.trim().slice(0, 100) : '',
+                  order:
+                    typeof e.order === 'number' && Number.isFinite(e.order) ? e.order : entryIdx,
+                }))
+                .sort((a, b) => a.order - b.order)
+                .map((e, entryIdx) => ({ ...e, order: entryIdx }));
+
+              return {
+                id: d.id.trim().slice(0, 80) || `dept-${deptIdx}`,
+                name: d.name.trim().slice(0, 80) || 'Department',
+                order:
+                  typeof d.order === 'number' && Number.isFinite(d.order) ? d.order : deptIdx,
+                entries,
+              };
+            })
+            .sort((a, b) => a.order - b.order)
+            .map((d, deptIdx) => ({ ...d, order: deptIdx })),
+        }
+      : defaults.telephoneDirectory;
+
   return {
     version: 1,
     settings,
     categories: safeCategories,
     buttons,
+    telephoneDirectory,
   };
 }
