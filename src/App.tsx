@@ -972,6 +972,7 @@ export default function App() {
                   onUpdateOperators={updateDirectoryOperators}
                   onAddDepartment={openAddTelDeptModal}
                   onEditDepartment={openEditTelDeptModal}
+                  onDeleteDepartment={deleteDirectoryDepartment}
                   onMoveDepartment={moveDirectoryDepartment}
                   onAddEntry={openAddTelEntryModal}
                   onEditEntry={openEditTelEntryModal}

@@ -1,5 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  AlertTriangle,
   Check,
   ChevronDown,
   ChevronUp,
@@ -25,11 +26,16 @@ interface TelephoneDirectoryViewProps {
   onUpdateOperators: (operatorLabel: string, doctorsOperatorLabel: string) => void;
   onAddDepartment: () => void;
   onEditDepartment: (department: TelephoneDepartment) => void;
+  onDeleteDepartment: (departmentId: string) => void;
   onMoveDepartment: (departmentId: string, direction: 'up' | 'down') => void;
   onAddEntry: (departmentId?: string) => void;
   onEditEntry: (departmentId: string, entry: TelephoneEntry) => void;
   onDeleteEntry: (departmentId: string, entryId: string) => void;
 }
+
+type PendingDelete =
+  | { type: 'entry'; departmentId: string; departmentName: string; entry: TelephoneEntry }
+  | { type: 'department'; department: TelephoneDepartment };
 
 function extractFirstDialableNumber(text: string): string | null {
   const match = text.match(/\+?\d[\d\s]{2,}/);
@@ -46,6 +52,7 @@ export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
   onUpdateOperators,
   onAddDepartment,
   onEditDepartment,
+  onDeleteDepartment,
   onMoveDepartment,
   onAddEntry,
   onEditEntry,
@@ -58,6 +65,38 @@ export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
   const [editingOperators, setEditingOperators] = useState(false);
   const [operatorDraft, setOperatorDraft] = useState('');
   const [doctorsOperatorDraft, setDoctorsOperatorDraft] = useState('');
+
+  // Admin Delete Confirmation Prompt
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      setPendingDelete(null);
+      setEditingOperators(false);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!pendingDelete) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPendingDelete(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [pendingDelete]);
+
+  const handleConfirmDelete = () => {
+    if (!pendingDelete || !isAdmin) return;
+    if (pendingDelete.type === 'entry') {
+      onDeleteEntry(pendingDelete.departmentId, pendingDelete.entry.id);
+    } else {
+      onDeleteDepartment(pendingDelete.department.id);
+      if (selectedDeptId === pendingDelete.department.id) {
+        setSelectedDeptId('all');
+      }
+    }
+    setPendingDelete(null);
+  };
 
   const orderedDepartments = useMemo(
     () => [...directory.departments].sort((a, b) => a.order - b.order),
@@ -407,11 +446,22 @@ export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
                       <button
                         type="button"
                         onClick={() => onEditDepartment(department)}
-                        aria-label={`Edit or delete ${department.name}`}
-                        title="Rename or delete department"
+                        aria-label={`Rename ${department.name}`}
+                        title="Rename department"
                         className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
                       >
                         <Pencil className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPendingDelete({ type: 'department', department })
+                        }
+                        aria-label={`Delete department ${department.name}`}
+                        title="Delete department"
+                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/60"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   )}
@@ -531,7 +581,14 @@ export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
                                       </button>
                                       <button
                                         type="button"
-                                        onClick={() => onDeleteEntry(department.id, entry.id)}
+                                        onClick={() =>
+                                          setPendingDelete({
+                                            type: 'entry',
+                                            departmentId: department.id,
+                                            departmentName: department.name,
+                                            entry,
+                                          })
+                                        }
                                         aria-label={`Delete ${entry.name}`}
                                         title="Delete contact"
                                         className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/60 transition-colors"
@@ -552,6 +609,105 @@ export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
               </section>
             );
           })}
+        </div>
+      )}
+
+      {/* Admin Delete Confirmation Modal */}
+      {pendingDelete && isAdmin && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/65 backdrop-blur-[2px]"
+          onClick={() => setPendingDelete(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tel-delete-confirm-title"
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-lg bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900/70 inline-flex items-center justify-center text-red-600 dark:text-red-400 shrink-0">
+                  <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+                </div>
+                <h3
+                  id="tel-delete-confirm-title"
+                  className="text-base font-semibold text-slate-900 dark:text-slate-100"
+                >
+                  {pendingDelete.type === 'entry'
+                    ? 'Delete Directory Contact?'
+                    : 'Delete Department?'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPendingDelete(null)}
+                aria-label="Cancel deletion"
+                className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="px-5 py-4 space-y-3 text-sm text-slate-600 dark:text-slate-300">
+              {pendingDelete.type === 'entry' ? (
+                <>
+                  <p>
+                    Are you sure you want to delete{' '}
+                    <strong className="text-slate-900 dark:text-slate-100">
+                      {pendingDelete.entry.name}
+                    </strong>{' '}
+                    from{' '}
+                    <strong className="text-slate-900 dark:text-slate-100">
+                      {pendingDelete.departmentName}
+                    </strong>
+                    ?
+                  </p>
+                  {(pendingDelete.entry.extension.trim() ||
+                    (pendingDelete.entry.secondary || '').trim()) && (
+                    <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 px-3.5 py-2 font-mono tabular-nums text-xs text-slate-700 dark:text-sky-200">
+                      {pendingDelete.entry.extension.trim() || '—'}
+                      {pendingDelete.entry.secondary?.trim()
+                        ? ` · ${pendingDelete.entry.secondary.trim()}`
+                        : ''}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p>
+                  Are you sure you want to delete the{' '}
+                  <strong className="text-slate-900 dark:text-slate-100">
+                    {pendingDelete.department.name}
+                  </strong>{' '}
+                  department
+                  {pendingDelete.department.entries.length > 0
+                    ? ` along with its ${pendingDelete.department.entries.length} contact${pendingDelete.department.entries.length === 1 ? '' : 's'}`
+                    : ''}
+                  ? This will update the directory for all CCU workstations.
+                </p>
+              )}
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDelete(null)}
+                className="min-h-[42px] sm:min-h-[38px] px-4 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 whitespace-nowrap"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDelete}
+                className="min-h-[42px] sm:min-h-[38px] px-4 rounded-lg text-sm font-semibold bg-red-600 hover:bg-red-700 text-white inline-flex items-center gap-1.5 whitespace-nowrap"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>
+                  {pendingDelete.type === 'entry' ? 'Delete Contact' : 'Delete Department'}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>
