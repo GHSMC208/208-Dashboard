@@ -17,7 +17,6 @@ import {
   X,
 } from 'lucide-react';
 import { AdminAuthModal } from './components/AdminAuthModal';
-import { AnimatedEcgStrip } from './components/AnimatedEcgStrip';
 import { AppButtonCard } from './components/AppButtonCard';
 import { ButtonEditorModal } from './components/ButtonEditorModal';
 import { CategoryModal } from './components/CategoryModal';
@@ -312,7 +311,7 @@ export default function App() {
       {/* Full-Frame Animated Cardiac Monitor Background Video */}
       <FullFrameCardiacVideo isPlaying={videoPlaying} isMuted={videoMuted} />
 
-      {/* Full-Width Sticky Clinical Header + Live Animated ECG Waveform */}
+      {/* Full-Width Sticky Clinical Header */}
       <div className="sticky top-0 z-40 shadow-lg shadow-slate-950/35">
         <header className="px-3 sm:px-6 lg:px-8 py-2 md:py-0 h-28 sm:h-[120px] md:h-20 bg-gradient-to-r from-slate-950/90 via-sky-950/85 to-teal-950/90 backdrop-blur-md border-b border-white/15 grid grid-cols-[1fr_auto] md:grid-cols-[1fr_auto_1fr] items-center gap-x-2 gap-y-1.5 md:gap-3">
           {/* Left Zone: Mobile Menu Toggle + Prominent Hospital Logo + Video Controls */}
@@ -454,9 +453,6 @@ export default function App() {
             )}
           </div>
         </header>
-
-        {/* Animated Lead II ECG Strip (hidden on mobile to keep header compact) */}
-        <AnimatedEcgStrip className="hidden md:block" />
       </div>
 
       {/* Workspace Body: Sidebar + Main Content */}
