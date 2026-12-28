@@ -1,9 +1,7 @@
 node_modules/
 build/
 dist/
-dev-dist/
 coverage/
-.vercel
 .DS_Store
 *.log
 .env*

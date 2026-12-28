@@ -355,15 +355,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop Static Sidebar positioned cleanly below top header */}
-      <aside className="hidden lg:block relative z-10 w-64 shrink-0 h-[calc(100vh-5rem)] sticky top-20">
+      {/* Desktop Static Sidebar positioned cleanly below top banner + ECG strip */}
+      <aside className="hidden lg:block relative z-10 w-64 shrink-0 h-[calc(100vh-7.25rem)] sticky top-[7.25rem]">
         {sidebarContent}
       </aside>
 
       {/* Mobile Slide-Over Drawer anchored cleanly below the sticky header so all items stay 100% visible */}
       {mobileOpen && (
         <div
-          className="fixed inset-x-0 top-28 sm:top-[120px] md:top-20 bottom-0 z-30 lg:hidden flex"
+          className="fixed inset-x-0 top-28 sm:top-[120px] md:top-[116px] bottom-0 z-30 lg:hidden flex"
           role="dialog"
           aria-modal="true"
           aria-label="Dashboard navigation"

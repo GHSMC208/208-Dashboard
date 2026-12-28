@@ -21,13 +21,11 @@ function getRedisConfig(): { url: string; token: string } | null {
   const url = (
     process.env.UPSTASH_REDIS_REST_URL ||
     process.env.KV_REST_API_URL ||
-    process.env.STORAGE_REST_API_URL ||
     ''
   ).trim();
   const token = (
     process.env.UPSTASH_REDIS_REST_TOKEN ||
     process.env.KV_REST_API_TOKEN ||
-    process.env.STORAGE_REST_API_TOKEN ||
     ''
   ).trim();
 
@@ -43,11 +41,7 @@ function getRedisConfig(): { url: string; token: string } | null {
 }
 
 function resolveDataDir(): { dir: string; mode: Exclude<StorageMode, 'redis'> } {
-  if (
-    Boolean(process.env.VERCEL) ||
-    Boolean(process.env.VERCEL_ENV) ||
-    Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME)
-  ) {
+  if (process.env.VERCEL === '1' || process.env.AWS_LAMBDA_FUNCTION_NAME) {
     return {
       dir: path.resolve(os.tmpdir(), 'ccu-ward-launcher-data'),
       mode: 'vercel-tmp',

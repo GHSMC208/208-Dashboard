@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { AdminAuthModal } from './components/AdminAuthModal';
+import { AnimatedEcgStrip } from './components/AnimatedEcgStrip';
 import { AppButtonCard } from './components/AppButtonCard';
 import { ButtonEditorModal } from './components/ButtonEditorModal';
 import { CategoryModal } from './components/CategoryModal';
@@ -453,6 +454,9 @@ export default function App() {
             )}
           </div>
         </header>
+
+        {/* Animated Lead II ECG Strip (hidden on mobile to keep header compact) */}
+        <AnimatedEcgStrip className="hidden md:block" />
       </div>
 
       {/* Workspace Body: Sidebar + Main Content */}
