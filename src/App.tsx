@@ -24,7 +24,7 @@ import { FullFrameCardiacVideo } from './components/FullFrameCardiacVideo';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { QuickLinkModal } from './components/QuickLinkModal';
-import { QuickLinksMobileStrip, QuickLinksPanel } from './components/QuickLinksPanel';
+import { QuickLinksPanel } from './components/QuickLinksPanel';
 import { SettingsModal } from './components/SettingsModal';
 import { Sidebar } from './components/Sidebar';
 import { TelephoneDepartmentModal } from './components/TelephoneDepartmentModal';
@@ -744,15 +744,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Mobile & Tablet Quick Links Strip (hidden on lg+ where right-side panel is shown) */}
-          <QuickLinksMobileStrip
-            quickLinks={state.quickLinks}
-            openInNewTab={state.settings.openInNewTab}
-            isAdmin={isAdmin}
-            onAdd={openAddQuickLinkModal}
-            onEdit={openEditQuickLinkModal}
-          />
-
           {/* Loading Skeleton */}
           {loading ? (
             <div className={`grid ${gridColsClass}`} aria-label="Loading applications">
@@ -1067,7 +1058,7 @@ export default function App() {
           )}
         </main>
 
-        {/* Right-Side Sticky Quick Links Dock (Desktop lg+) */}
+        {/* Right-Edge Transparent Auto-Hide Quick Links Dock */}
         <QuickLinksPanel
           quickLinks={state.quickLinks}
           openInNewTab={state.settings.openInNewTab}
