@@ -44,6 +44,7 @@ import type {
   TelephoneDepartment,
   TelephoneEntry,
 } from './types/dashboard';
+import { isButtonHiddenOnDevice, useDeviceCategory } from './utils/device';
 
 const APP_DISPLAY_TITLE = '208 CCU Nursing Dashboard';
 const HOSPITAL_LOGO_SRC = '/assets/aistudio/Gemini_Generated_Image2_fb13f958.jpeg';
@@ -69,6 +70,7 @@ export default function App() {
     deleteButton,
     duplicateButton,
     togglePin,
+    toggleButtonDeviceVisibility,
     recordLaunch,
     reorderButton,
     moveButtonInList,
@@ -95,6 +97,7 @@ export default function App() {
   } = useDashboardStore();
 
   const isAdmin = auth.isAdmin;
+  const deviceCategory = useDeviceCategory();
 
   const [activeView, setActiveView] = useState<ActiveView>({ type: 'all' });
   const [searchQuery, setSearchQuery] = useState('');
@@ -190,11 +193,21 @@ export default function App() {
     [state.buttons]
   );
 
+  const hiddenOnCurrentDeviceCount = useMemo(
+    () => orderedButtons.filter((b) => isButtonHiddenOnDevice(b, deviceCategory)).length,
+    [orderedButtons, deviceCategory]
+  );
+
+  const visibleButtons = useMemo(() => {
+    if (isAdmin && isCustomizing) return orderedButtons;
+    return orderedButtons.filter((b) => !isButtonHiddenOnDevice(b, deviceCategory));
+  }, [orderedButtons, isAdmin, isCustomizing, deviceCategory]);
+
   const normalizedSearch = searchQuery.trim().toLowerCase();
 
   const matchingButtons = useMemo(() => {
-    if (!normalizedSearch) return orderedButtons;
-    return orderedButtons.filter((b) => {
+    if (!normalizedSearch) return visibleButtons;
+    return visibleButtons.filter((b) => {
       const catName = categoryMap.get(b.categoryId)?.name || '';
       return (
         b.title.toLowerCase().includes(normalizedSearch) ||
@@ -204,7 +217,7 @@ export default function App() {
         catName.toLowerCase().includes(normalizedSearch)
       );
     });
-  }, [orderedButtons, normalizedSearch, categoryMap]);
+  }, [visibleButtons, normalizedSearch, categoryMap]);
 
   const pinnedButtons = useMemo(
     () => matchingButtons.filter((b) => b.pinned),
@@ -417,6 +430,7 @@ export default function App() {
             openInNewTab={state.settings.openInNewTab}
             isAdmin={isAdmin}
             isCustomizing={isAdmin && isCustomizing}
+            hiddenOnCurrentDevice={isButtonHiddenOnDevice(item, deviceCategory)}
             canMovePrev={idx > 0}
             canMoveNext={idx < items.length - 1}
             isDragging={draggingId === item.id}
@@ -426,6 +440,7 @@ export default function App() {
             onDelete={deleteButton}
             onDuplicate={duplicateButton}
             onTogglePin={togglePin}
+            onToggleDeviceVisibility={toggleButtonDeviceVisibility}
             onMovePrev={() => moveButtonInList(item.id, 'prev', scopeIds)}
             onMoveNext={() => moveButtonInList(item.id, 'next', scopeIds)}
             onCopyUrl={handleCopyUrl}
@@ -598,7 +613,7 @@ export default function App() {
         <Sidebar
           settings={state.settings}
           categories={state.categories}
-          buttons={state.buttons}
+          buttons={visibleButtons}
           directoryCount={directoryEntryCount}
           activeView={activeView}
           isAdmin={isAdmin}
@@ -639,6 +654,30 @@ export default function App() {
             </div>
           )}
 
+          {/* Admin Notice when viewing on Mobile/Tablet while some apps are hidden for this device */}
+          {isAdmin &&
+            !isCustomizing &&
+            activeView.type !== 'directory' &&
+            hiddenOnCurrentDeviceCount > 0 && (
+              <div className="rounded-xl border border-amber-300/35 bg-slate-950/70 backdrop-blur-md px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-md">
+                <span className="text-xs sm:text-sm text-amber-100">
+                  <strong className="font-semibold text-amber-300 font-mono tabular-nums">
+                    {hiddenOnCurrentDeviceCount}
+                  </strong>{' '}
+                  application{hiddenOnCurrentDeviceCount === 1 ? ' is' : 's are'} hidden on{' '}
+                  {deviceCategory === 'mobile' ? 'Mobile' : 'Tablet'} (always visible on Desktop).
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsCustomizing(true)}
+                  className="min-h-[34px] px-3 rounded-lg border border-amber-300/40 bg-amber-500/20 hover:bg-amber-500/30 text-xs font-semibold text-amber-100 inline-flex items-center gap-1.5 self-start sm:self-auto whitespace-nowrap shrink-0 transition-colors"
+                >
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Show in Edit Layout</span>
+                </button>
+              </div>
+            )}
+
           {/* Load Error Banner */}
           {loadError && (
             <div
@@ -672,7 +711,7 @@ export default function App() {
                       ? 'High-priority clinical tools pinned for immediate one-click access.'
                       : activeView.type === 'recent'
                         ? 'Applications launched most recently from this workstation.'
-                        : `${state.buttons.length} linked application${state.buttons.length === 1 ? '' : 's'} across ${state.categories.length} ward categor${state.categories.length === 1 ? 'y' : 'ies'}.`}
+                        : `${visibleButtons.length} linked application${visibleButtons.length === 1 ? '' : 's'} across ${state.categories.length} ward categor${state.categories.length === 1 ? 'y' : 'ies'}.`}
               </p>
             </div>
 
@@ -841,8 +880,37 @@ export default function App() {
                     </div>
                   )}
 
+                  {/* All existing apps are restricted to Desktop on this Mobile/Tablet device */}
+                  {!normalizedSearch &&
+                    state.buttons.length > 0 &&
+                    visibleButtons.length === 0 && (
+                      <div className="mt-auto rounded-2xl border border-white/20 bg-slate-950/68 backdrop-blur-md px-6 py-6 text-center space-y-2.5 shadow-xl">
+                        <p className="text-base font-semibold text-white">
+                          No applications configured for{' '}
+                          {deviceCategory === 'mobile' ? 'mobile' : 'tablet'} view
+                        </p>
+                        <p className="text-sm text-sky-100/80 max-w-lg mx-auto">
+                          {hiddenOnCurrentDeviceCount} desktop-only application
+                          {hiddenOnCurrentDeviceCount === 1 ? ' is' : 's are'} available on ward
+                          desktop workstations.
+                        </p>
+                        {isAdmin && (
+                          <div className="pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setIsCustomizing(true)}
+                              className="min-h-[40px] px-4 rounded-lg bg-sky-500 hover:bg-sky-400 text-sm font-semibold text-white inline-flex items-center gap-2 whitespace-nowrap"
+                            >
+                              <SlidersHorizontal className="w-4 h-4" />
+                              <span>Manage Device Visibility</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
                   {/* Grouped Category Sections */}
-                  {state.buttons.length > 0 &&
+                  {visibleButtons.length > 0 &&
                     state.categories.map((cat) => {
                       const catButtons = matchingButtons.filter((b) => b.categoryId === cat.id);
                       if (normalizedSearch && catButtons.length === 0) return null;

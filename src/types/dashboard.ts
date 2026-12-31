@@ -61,6 +61,8 @@ export interface AppLinkItem {
   color: AccentColor;
   size: ButtonSize;
   pinned: boolean;
+  hideOnMobile?: boolean;
+  hideOnTablet?: boolean;
   accessNote?: string;
   order: number;
   lastOpenedAt?: number;

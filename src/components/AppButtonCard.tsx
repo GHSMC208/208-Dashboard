@@ -9,10 +9,13 @@ import {
   GripVertical,
   Pencil,
   Pin,
+  Smartphone,
+  Tablet,
   Trash2,
 } from 'lucide-react';
 import type { AppLinkItem, GridDensity } from '../types/dashboard';
 import { COLOR_THEMES } from '../utils/colors';
+import { getDeviceVisibilityLabel } from '../utils/device';
 import { AppIcon } from '../utils/icons';
 import { getDisplayHost, normalizeAppUrl } from '../utils/url';
 
@@ -24,6 +27,7 @@ interface AppButtonCardProps {
   openInNewTab: boolean;
   isAdmin: boolean;
   isCustomizing: boolean;
+  hiddenOnCurrentDevice?: boolean;
   canMovePrev: boolean;
   canMoveNext: boolean;
   isDragging?: boolean;
@@ -33,6 +37,7 @@ interface AppButtonCardProps {
   onDelete: (id: string) => void;
   onDuplicate: (id: string) => void;
   onTogglePin: (id: string) => void;
+  onToggleDeviceVisibility?: (id: string, target: 'mobile' | 'tablet') => void;
   onMovePrev: () => void;
   onMoveNext: () => void;
   onCopyUrl: (url: string, title: string) => void;
@@ -50,6 +55,7 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
   openInNewTab,
   isAdmin,
   isCustomizing,
+  hiddenOnCurrentDevice = false,
   canMovePrev,
   canMoveNext,
   isDragging = false,
@@ -59,6 +65,7 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
   onDelete,
   onDuplicate,
   onTogglePin,
+  onToggleDeviceVisibility,
   onMovePrev,
   onMoveNext,
   onCopyUrl,
@@ -95,10 +102,13 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
 
   const spanClass = item.size === 'wide' ? 'sm:col-span-2' : 'col-span-1';
 
+  const visibilityLabel = getDeviceVisibilityLabel(item);
+
   const metadataParts: string[] = [];
   if (categoryName) metadataParts.push(categoryName);
   if (showUrls && displayHost) metadataParts.push(displayHost);
   if (item.accessNote) metadataParts.push(item.accessNote);
+  if (isAdmin && visibilityLabel) metadataParts.push(visibilityLabel);
 
   const handleCopy = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -133,9 +143,13 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
         'transition-[transform,border-color,opacity,box-shadow] duration-150 ease-out',
         spanClass,
         canEditLayout
-          ? 'cursor-grab active:cursor-grabbing border-slate-300 dark:border-slate-700'
+          ? `cursor-grab active:cursor-grabbing ${
+              hiddenOnCurrentDevice
+                ? 'border-dashed border-amber-400 dark:border-amber-600'
+                : 'border-slate-300 dark:border-slate-700'
+            }`
           : `${theme.cardBorder} ${theme.cardHoverBorder} hover:-translate-y-0.5`,
-        isDragging ? 'opacity-40 scale-[0.98]' : 'opacity-100',
+        isDragging ? 'opacity-40 scale-[0.98]' : hiddenOnCurrentDevice && canEditLayout ? 'opacity-80' : 'opacity-100',
         isDragOver ? 'ring-2 ring-sky-500 border-sky-500 dark:border-sky-400' : '',
       ].join(' ')}
     >
@@ -188,6 +202,48 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
                   <span className="truncate max-w-[200px]">{part}</span>
                 </React.Fragment>
               ))}
+            </div>
+          )}
+
+          {/* Quick Device Visibility Toggles in Customize Mode */}
+          {onToggleDeviceVisibility && (
+            <div className="flex items-center gap-1.5 pt-1">
+              <button
+                type="button"
+                onClick={() => onToggleDeviceVisibility(item.id, 'mobile')}
+                aria-pressed={Boolean(item.hideOnMobile)}
+                title={
+                  item.hideOnMobile
+                    ? 'Hidden on Mobile (click to show on Mobile)'
+                    : 'Visible on Mobile (click to hide on Mobile)'
+                }
+                className={`flex-1 min-h-[34px] px-2.5 rounded-lg border text-[11px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                  item.hideOnMobile
+                    ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200'
+                    : 'border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Smartphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{item.hideOnMobile ? 'Mobile: Hidden' : 'Mobile: On'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onToggleDeviceVisibility(item.id, 'tablet')}
+                aria-pressed={Boolean(item.hideOnTablet)}
+                title={
+                  item.hideOnTablet
+                    ? 'Hidden on Tablet (click to show on Tablet)'
+                    : 'Visible on Tablet (click to hide on Tablet)'
+                }
+                className={`flex-1 min-h-[34px] px-2.5 rounded-lg border text-[11px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                  item.hideOnTablet
+                    ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200'
+                    : 'border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                <Tablet className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>{item.hideOnTablet ? 'Tablet: Hidden' : 'Tablet: On'}</span>
+              </button>
             </div>
           )}
 
@@ -388,6 +444,8 @@ interface AppButtonPreviewProps {
   accessNote: string;
   categoryName: string;
   pinned: boolean;
+  hideOnMobile?: boolean;
+  hideOnTablet?: boolean;
 }
 
 export const AppButtonPreview: React.FC<AppButtonPreviewProps> = ({
@@ -399,10 +457,13 @@ export const AppButtonPreview: React.FC<AppButtonPreviewProps> = ({
   accessNote,
   categoryName,
   pinned,
+  hideOnMobile = false,
+  hideOnTablet = false,
 }) => {
   const theme = COLOR_THEMES[color] || COLOR_THEMES.sky;
   const host = getDisplayHost(url);
-  const meta = [categoryName, host, accessNote.trim()].filter(Boolean);
+  const visibilityLabel = getDeviceVisibilityLabel({ hideOnMobile, hideOnTablet });
+  const meta = [categoryName, host, accessNote.trim(), visibilityLabel].filter(Boolean) as string[];
 
   return (
     <div

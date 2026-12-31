@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FolderPlus, Pin, Search, Trash2, X } from 'lucide-react';
+import { FolderPlus, Monitor, Pin, Search, Smartphone, Tablet, Trash2, X } from 'lucide-react';
 import type {
   AccentColor,
   AppCategory,
@@ -42,6 +42,8 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
   const [color, setColor] = useState<AccentColor>('sky');
   const [size, setSize] = useState<ButtonSize>('standard');
   const [pinned, setPinned] = useState(false);
+  const [hideOnMobile, setHideOnMobile] = useState(false);
+  const [hideOnTablet, setHideOnTablet] = useState(false);
   const [accessNote, setAccessNote] = useState('');
 
   const [iconSearch, setIconSearch] = useState('');
@@ -61,6 +63,8 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
       setColor(editingButton.color);
       setSize(editingButton.size);
       setPinned(editingButton.pinned);
+      setHideOnMobile(Boolean(editingButton.hideOnMobile));
+      setHideOnTablet(Boolean(editingButton.hideOnTablet));
       setAccessNote(editingButton.accessNote || '');
     } else {
       setTitle('');
@@ -71,6 +75,8 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
       setColor('sky');
       setSize('standard');
       setPinned(false);
+      setHideOnMobile(false);
+      setHideOnTablet(false);
       setAccessNote('');
     }
     setIconSearch('');
@@ -139,6 +145,8 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
         color,
         size,
         pinned,
+        hideOnMobile,
+        hideOnTablet,
         accessNote: accessNote.trim(),
       },
       editingButton?.id
@@ -203,6 +211,8 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
                 accessNote={accessNote}
                 categoryName={currentCategoryName}
                 pinned={pinned}
+                hideOnMobile={hideOnMobile}
+                hideOnTablet={hideOnTablet}
               />
             </div>
           </div>
@@ -407,6 +417,58 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
               </span>
               <span className="text-xs font-mono">{pinned ? 'Pinned' : 'Off'}</span>
             </button>
+          </div>
+
+          {/* Device Visibility (Desktop always visible; optional hide on Mobile / Tablet) */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                Device Visibility
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                <Monitor className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" aria-hidden="true" />
+                <span>Always visible on Desktop</span>
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => setHideOnMobile((v) => !v)}
+                aria-pressed={hideOnMobile}
+                className={`min-h-[44px] px-4 rounded-lg border text-sm font-medium inline-flex items-center justify-between gap-2 transition-colors ${
+                  hideOnMobile
+                    ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/45 text-amber-900 dark:text-amber-200'
+                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                  <Smartphone className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Hide on Mobile</span>
+                </span>
+                <span className="text-xs font-mono whitespace-nowrap">
+                  {hideOnMobile ? 'Hidden' : 'Visible'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setHideOnTablet((v) => !v)}
+                aria-pressed={hideOnTablet}
+                className={`min-h-[44px] px-4 rounded-lg border text-sm font-medium inline-flex items-center justify-between gap-2 transition-colors ${
+                  hideOnTablet
+                    ? 'border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/45 text-amber-900 dark:text-amber-200'
+                    : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                  <Tablet className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>Hide on Tablet</span>
+                </span>
+                <span className="text-xs font-mono whitespace-nowrap">
+                  {hideOnTablet ? 'Hidden' : 'Visible'}
+                </span>
+              </button>
+            </div>
           </div>
 
           {/* Color Picker */}

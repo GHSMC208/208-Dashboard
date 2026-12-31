@@ -192,6 +192,8 @@ export function sanitizeDashboardState(raw: unknown): DashboardState {
             color,
             size: b.size === 'wide' ? 'wide' : 'standard',
             pinned: Boolean(b.pinned),
+            hideOnMobile: Boolean(b.hideOnMobile),
+            hideOnTablet: Boolean(b.hideOnTablet),
             accessNote: typeof b.accessNote === 'string' ? b.accessNote.trim().slice(0, 40) : '',
             order: typeof b.order === 'number' && Number.isFinite(b.order) ? b.order : idx,
             openCount: 0,

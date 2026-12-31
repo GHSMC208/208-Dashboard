@@ -88,6 +88,8 @@ export interface ButtonInput {
   color: AppLinkItem['color'];
   size: AppLinkItem['size'];
   pinned: boolean;
+  hideOnMobile?: boolean;
+  hideOnTablet?: boolean;
   accessNote?: string;
 }
 
@@ -448,6 +450,8 @@ export function useDashboardStore() {
         color: input.color,
         size: input.size,
         pinned: input.pinned,
+        hideOnMobile: Boolean(input.hideOnMobile),
+        hideOnTablet: Boolean(input.hideOnTablet),
         accessNote: input.accessNote?.trim() || '',
         order: prev.buttons.length,
         openCount: 0,
@@ -484,6 +488,8 @@ export function useDashboardStore() {
                 color: input.color,
                 size: input.size,
                 pinned: input.pinned,
+                hideOnMobile: Boolean(input.hideOnMobile),
+                hideOnTablet: Boolean(input.hideOnTablet),
                 accessNote: input.accessNote?.trim() || '',
               }
             : btn
@@ -552,6 +558,33 @@ export function useDashboardStore() {
         buttons: prev.buttons.map((b) => (b.id === id ? { ...b, pinned: !b.pinned } : b)),
       };
       void persistAdminChange(next, prev);
+    },
+    [serverState, persistAdminChange]
+  );
+
+  const toggleButtonDeviceVisibility = useCallback(
+    (id: string, target: 'mobile' | 'tablet') => {
+      const prev = serverState;
+      const item = prev.buttons.find((b) => b.id === id);
+      if (!item) return;
+
+      const field = target === 'mobile' ? 'hideOnMobile' : 'hideOnTablet';
+      const nextHidden = !Boolean(item[field]);
+      const deviceLabel = target === 'mobile' ? 'Mobile' : 'Tablet';
+
+      const next: DashboardState = {
+        ...prev,
+        buttons: prev.buttons.map((b) =>
+          b.id === id ? { ...b, [field]: nextHidden } : b
+        ),
+      };
+      void persistAdminChange(
+        next,
+        prev,
+        nextHidden
+          ? `Hidden "${item.title}" on ${deviceLabel} (visible on Desktop)`
+          : `Shown "${item.title}" on ${deviceLabel}`
+      );
     },
     [serverState, persistAdminChange]
   );
@@ -1116,6 +1149,7 @@ export function useDashboardStore() {
     deleteButton,
     duplicateButton,
     togglePin,
+    toggleButtonDeviceVisibility,
     recordLaunch,
     reorderButton,
     moveButtonInList,
