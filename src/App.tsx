@@ -90,6 +90,7 @@ export default function App() {
     addDirectoryEntry,
     updateDirectoryEntry,
     moveDirectoryEntry,
+    reorderDirectoryEntry,
     deleteDirectoryEntry,
     addQuickLink,
     updateQuickLink,
@@ -1081,6 +1082,7 @@ export default function App() {
                   onAddEntry={openAddTelEntryModal}
                   onEditEntry={openEditTelEntryModal}
                   onMoveEntry={moveDirectoryEntry}
+                  onReorderEntry={reorderDirectoryEntry}
                   onDeleteEntry={deleteDirectoryEntry}
                 />
               )}

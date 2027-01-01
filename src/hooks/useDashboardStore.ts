@@ -123,6 +123,8 @@ export interface AdminAuthState {
 
 export function useDashboardStore() {
   const [serverState, setServerState] = useState<DashboardState>(createDefaultDashboardState);
+  const serverStateRef = useRef<DashboardState>(serverState);
+  serverStateRef.current = serverState;
   const [localPrefs, setLocalPrefs] = useState<LocalWorkstationPrefs>(loadLocalPrefs);
   const [localHistory, setLocalHistory] = useState<LocalLaunchHistory>(loadLocalHistory);
 
@@ -134,6 +136,10 @@ export function useDashboardStore() {
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const adminTokenRef = useRef<string | null>(null);
   adminTokenRef.current = adminToken;
+
+  // Sequence counter & serialized promise queue so rapid up/down moves never overwrite newer edits
+  const saveSeqRef = useRef(0);
+  const saveQueueRef = useRef<Promise<boolean>>(Promise.resolve(true));
 
   const [auth, setAuth] = useState<AdminAuthState>({
     isAdmin: false,
@@ -266,9 +272,9 @@ export function useDashboardStore() {
     }
   }, [effectiveTheme]);
 
-  // Persist admin mutations to the server
+  // Persist admin mutations to the server (serialized so rapid clicks never race or snap back)
   const persistAdminChange = useCallback(
-    async (
+    (
       nextState: DashboardState,
       rollbackState: DashboardState,
       successMessage?: string,
@@ -277,51 +283,82 @@ export function useDashboardStore() {
       const token = adminTokenRef.current;
       if (!token) {
         showToast('Sign in as dashboard admin to save changes.');
-        return false;
+        return Promise.resolve(false);
       }
 
+      const seq = ++saveSeqRef.current;
+      serverStateRef.current = nextState;
       setServerState(nextState);
       setIsSaving(true);
-      try {
-        const res = await fetch('/api/dashboard', {
-          method: 'PUT',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ dashboard: nextState }),
+
+      const task = saveQueueRef.current
+        .catch(() => false)
+        .then(async (): Promise<boolean> => {
+          const activeToken = adminTokenRef.current;
+          if (!activeToken) return false;
+
+          // Skip superseded intermediate requests when a newer mutation is already queued
+          if (seq !== saveSeqRef.current) {
+            return true;
+          }
+
+          try {
+            const res = await fetch('/api/dashboard', {
+              method: 'PUT',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${activeToken}`,
+              },
+              body: JSON.stringify({ dashboard: nextState }),
+            });
+
+            if (res.status === 401) {
+              if (seq === saveSeqRef.current) {
+                serverStateRef.current = rollbackState;
+                setServerState(rollbackState);
+              }
+              setAdminToken(null);
+              setAuth((prev) => ({ ...prev, isAdmin: false }));
+              showToast('Admin session expired. Please sign in again to edit.');
+              return false;
+            }
+
+            if (!res.ok) {
+              const data = (await res.json().catch(() => ({}))) as { error?: string };
+              if (seq === saveSeqRef.current) {
+                serverStateRef.current = rollbackState;
+                setServerState(rollbackState);
+              }
+              showToast(data.error || 'Could not save changes to server.');
+              return false;
+            }
+
+            const data = (await res.json()) as { dashboard?: DashboardState };
+            if (data.dashboard && seq === saveSeqRef.current) {
+              const clean = sanitizeDashboardState(data.dashboard);
+              serverStateRef.current = clean;
+              setServerState(clean);
+            }
+            if (successMessage) {
+              showToast(successMessage, undoAction);
+            }
+            return true;
+          } catch {
+            if (seq === saveSeqRef.current) {
+              serverStateRef.current = rollbackState;
+              setServerState(rollbackState);
+            }
+            showToast('Network error while saving changes.');
+            return false;
+          } finally {
+            if (seq === saveSeqRef.current) {
+              setIsSaving(false);
+            }
+          }
         });
 
-        if (res.status === 401) {
-          setServerState(rollbackState);
-          setAdminToken(null);
-          setAuth((prev) => ({ ...prev, isAdmin: false }));
-          showToast('Admin session expired. Please sign in again to edit.');
-          return false;
-        }
-
-        if (!res.ok) {
-          const data = (await res.json().catch(() => ({}))) as { error?: string };
-          setServerState(rollbackState);
-          showToast(data.error || 'Could not save changes to server.');
-          return false;
-        }
-
-        const data = (await res.json()) as { dashboard?: DashboardState };
-        if (data.dashboard) {
-          setServerState(sanitizeDashboardState(data.dashboard));
-        }
-        if (successMessage) {
-          showToast(successMessage, undoAction);
-        }
-        return true;
-      } catch {
-        setServerState(rollbackState);
-        showToast('Network error while saving changes.');
-        return false;
-      } finally {
-        setIsSaving(false);
-      }
+      saveQueueRef.current = task;
+      return task;
     },
     [showToast]
   );
@@ -1012,7 +1049,7 @@ export function useDashboardStore() {
       direction: 'up' | 'down',
       scopeIds?: string[]
     ) => {
-      const prev = serverState;
+      const prev = serverStateRef.current;
       const dept = prev.telephoneDirectory.departments.find((d) => d.id === departmentId);
       if (!dept) return;
 
@@ -1052,7 +1089,37 @@ export function useDashboardStore() {
       };
       void persistAdminChange(next, prev);
     },
-    [serverState, persistAdminChange]
+    [persistAdminChange]
+  );
+
+  const reorderDirectoryEntry = useCallback(
+    (departmentId: string, sourceEntryId: string, targetEntryId: string) => {
+      if (sourceEntryId === targetEntryId) return;
+      const prev = serverStateRef.current;
+      const dept = prev.telephoneDirectory.departments.find((d) => d.id === departmentId);
+      if (!dept) return;
+
+      const ordered = [...dept.entries].sort((a, b) => a.order - b.order);
+      const sourceIdx = ordered.findIndex((e) => e.id === sourceEntryId);
+      const targetIdx = ordered.findIndex((e) => e.id === targetEntryId);
+      if (sourceIdx === -1 || targetIdx === -1) return;
+
+      const [moved] = ordered.splice(sourceIdx, 1);
+      ordered.splice(targetIdx, 0, moved);
+
+      const reindexed = ordered.map((e, i) => ({ ...e, order: i }));
+      const next: DashboardState = {
+        ...prev,
+        telephoneDirectory: {
+          ...prev.telephoneDirectory,
+          departments: prev.telephoneDirectory.departments.map((d) =>
+            d.id === departmentId ? { ...d, entries: reindexed } : d
+          ),
+        },
+      };
+      void persistAdminChange(next, prev);
+    },
+    [persistAdminChange]
   );
 
   const deleteDirectoryEntry = useCallback(
@@ -1219,6 +1286,7 @@ export function useDashboardStore() {
     addDirectoryEntry,
     updateDirectoryEntry,
     moveDirectoryEntry,
+    reorderDirectoryEntry,
     deleteDirectoryEntry,
     addQuickLink,
     updateQuickLink,

@@ -6,6 +6,7 @@ import {
   ChevronUp,
   Copy,
   FolderPlus,
+  GripVertical,
   Pencil,
   Phone,
   Plus,
@@ -36,6 +37,11 @@ interface TelephoneDirectoryViewProps {
     direction: 'up' | 'down',
     scopeIds?: string[]
   ) => void;
+  onReorderEntry: (
+    departmentId: string,
+    sourceEntryId: string,
+    targetEntryId: string
+  ) => void;
   onDeleteEntry: (departmentId: string, entryId: string) => void;
 }
 
@@ -63,6 +69,7 @@ export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
   onAddEntry,
   onEditEntry,
   onMoveEntry,
+  onReorderEntry,
   onDeleteEntry,
 }) => {
   const [selectedDeptId, setSelectedDeptId] = useState<string>('all');
@@ -75,6 +82,13 @@ export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
 
   // Admin Delete Confirmation Prompt
   const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
+
+  // Admin Drag-and-Drop row reordering state (strictly scoped within the same department)
+  const [draggingEntry, setDraggingEntry] = useState<{
+    departmentId: string;
+    entryId: string;
+  } | null>(null);
+  const [dragOverEntryId, setDragOverEntryId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isAdmin) {
@@ -525,130 +539,209 @@ export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
                               primaryExt || secondaryExt
                             );
 
-                          return (
-                            <tr
-                              key={entry.id}
-                              className="hover:bg-sky-50/55 dark:hover:bg-slate-800/45 transition-colors"
-                            >
-                              <td className="py-2.5 pl-4 sm:pl-5 pr-3 font-medium text-slate-900 dark:text-slate-100 align-middle">
-                                <div>{entry.name}</div>
-                                {secondaryExt && (
-                                  <div className="sm:hidden mt-0.5 text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
-                                    {secondaryExt}
+                            const isDraggingRow =
+                              draggingEntry?.departmentId === department.id &&
+                              draggingEntry.entryId === entry.id;
+                            const isDropTargetRow =
+                              draggingEntry?.departmentId === department.id &&
+                              draggingEntry.entryId !== entry.id &&
+                              dragOverEntryId === entry.id;
+
+                            return (
+                              <tr
+                                key={entry.id}
+                                draggable={isAdmin && entries.length > 1}
+                                onDragStart={(e) => {
+                                  if (!isAdmin || entries.length <= 1) return;
+                                  e.dataTransfer.effectAllowed = 'move';
+                                  setDraggingEntry({
+                                    departmentId: department.id,
+                                    entryId: entry.id,
+                                  });
+                                }}
+                                onDragOver={(e) => {
+                                  if (
+                                    !isAdmin ||
+                                    !draggingEntry ||
+                                    draggingEntry.departmentId !== department.id
+                                  ) {
+                                    return;
+                                  }
+                                  e.preventDefault();
+                                  e.dataTransfer.dropEffect = 'move';
+                                  if (dragOverEntryId !== entry.id) {
+                                    setDragOverEntryId(entry.id);
+                                  }
+                                }}
+                                onDrop={(e) => {
+                                  if (
+                                    !isAdmin ||
+                                    !draggingEntry ||
+                                    draggingEntry.departmentId !== department.id
+                                  ) {
+                                    return;
+                                  }
+                                  e.preventDefault();
+                                  if (draggingEntry.entryId !== entry.id) {
+                                    onReorderEntry(
+                                      department.id,
+                                      draggingEntry.entryId,
+                                      entry.id
+                                    );
+                                  }
+                                  setDraggingEntry(null);
+                                  setDragOverEntryId(null);
+                                }}
+                                onDragEnd={() => {
+                                  setDraggingEntry(null);
+                                  setDragOverEntryId(null);
+                                }}
+                                className={`transition-colors ${
+                                  isDraggingRow
+                                    ? 'opacity-45 bg-sky-50/70 dark:bg-sky-950/40'
+                                    : isDropTargetRow
+                                      ? 'bg-sky-100/80 dark:bg-sky-900/50 ring-1 ring-inset ring-sky-400'
+                                      : 'hover:bg-sky-50/55 dark:hover:bg-slate-800/45'
+                                }`}
+                              >
+                                <td className="py-2.5 pl-4 sm:pl-5 pr-3 font-medium text-slate-900 dark:text-slate-100 align-middle">
+                                  <div className="flex items-center gap-2">
+                                    {isAdmin && entries.length > 1 && (
+                                      <span
+                                        title={`Drag to reorder within ${department.name}`}
+                                        aria-hidden="true"
+                                        className="text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 cursor-grab active:cursor-grabbing shrink-0"
+                                      >
+                                        <GripVertical className="w-4 h-4" />
+                                      </span>
+                                    )}
+                                    <div className="min-w-0">
+                                      <div>{entry.name}</div>
+                                      {secondaryExt && (
+                                        <div className="sm:hidden mt-0.5 text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400">
+                                          {secondaryExt}
+                                        </div>
+                                      )}
+                                    </div>
                                   </div>
-                                )}
-                              </td>
+                                </td>
 
-                              <td className="py-2.5 px-3 font-mono tabular-nums text-slate-800 dark:text-sky-200 align-middle">
-                                {primaryExt ? (
-                                  <span className="font-medium">{primaryExt}</span>
-                                ) : (
-                                  <span className="text-slate-400 dark:text-slate-600">—</span>
-                                )}
-                              </td>
-
-                              <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-300 hidden sm:table-cell align-middle">
-                                {secondaryExt ? (
-                                  <span>{secondaryExt}</span>
-                                ) : (
-                                  <span className="text-slate-300 dark:text-slate-700">—</span>
-                                )}
-                              </td>
-
-                              <td className="py-2 pl-2 pr-4 sm:pr-5 text-right align-middle">
-                                <div className="inline-flex items-center justify-end gap-1">
-                                  {dialTarget && (
-                                    <a
-                                      href={`tel:${dialTarget}`}
-                                      aria-label={`Dial ${entry.name} (${dialTarget})`}
-                                      title={`Dial ${dialTarget}`}
-                                      className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/60 transition-colors"
-                                    >
-                                      <Phone className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                                    </a>
+                                <td className="py-2.5 px-3 font-mono tabular-nums text-slate-800 dark:text-sky-200 align-middle">
+                                  {primaryExt ? (
+                                    <span className="font-medium">{primaryExt}</span>
+                                  ) : (
+                                    <span className="text-slate-400 dark:text-slate-600">—</span>
                                   )}
+                                </td>
 
-                                  {copyValue && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        onCopyText(copyValue, `${department.name} — ${entry.name}`)
-                                      }
-                                      aria-label={`Copy number for ${entry.name}`}
-                                      title="Copy extension"
-                                      className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors"
-                                    >
-                                      <Copy className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                                    </button>
+                                <td className="py-2.5 px-3 font-mono tabular-nums text-slate-600 dark:text-slate-300 hidden sm:table-cell align-middle">
+                                  {secondaryExt ? (
+                                    <span>{secondaryExt}</span>
+                                  ) : (
+                                    <span className="text-slate-300 dark:text-slate-700">—</span>
                                   )}
+                                </td>
 
-                                  {isAdmin && (
-                                    <>
+                                <td className="py-2 pl-2 pr-4 sm:pr-5 text-right align-middle">
+                                  <div className="inline-flex items-center justify-end gap-0.5 sm:gap-1">
+                                    {dialTarget && (
+                                      <a
+                                        href={`tel:${dialTarget}`}
+                                        aria-label={`Dial ${entry.name} (${dialTarget})`}
+                                        title={`Dial ${dialTarget}`}
+                                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-emerald-700 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/60 transition-colors"
+                                      >
+                                        <Phone className="w-3.5 h-3.5" />
+                                      </a>
+                                    )}
+
+                                    {copyValue && (
                                       <button
                                         type="button"
                                         onClick={() =>
-                                          onMoveEntry(
-                                            department.id,
-                                            entry.id,
-                                            'up',
-                                            entryScopeIds
-                                          )
+                                          onCopyText(copyValue, `${department.name} — ${entry.name}`)
                                         }
-                                        disabled={entryIdx <= 0}
-                                        aria-label={`Move ${entry.name} up`}
-                                        title="Move up"
-                                        className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-25 disabled:pointer-events-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors"
+                                        aria-label={`Copy number for ${entry.name}`}
+                                        title="Copy extension"
+                                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors"
                                       >
-                                        <ChevronUp className="w-4 h-4" />
+                                        <Copy className="w-3.5 h-3.5" />
                                       </button>
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          onMoveEntry(
-                                            department.id,
-                                            entry.id,
-                                            'down',
-                                            entryScopeIds
-                                          )
-                                        }
-                                        disabled={entryIdx === entries.length - 1}
-                                        aria-label={`Move ${entry.name} down`}
-                                        title="Move down"
-                                        className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-25 disabled:pointer-events-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors"
-                                      >
-                                        <ChevronDown className="w-4 h-4" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => onEditEntry(department.id, entry)}
-                                        aria-label={`Edit ${entry.name}`}
-                                        title="Edit contact"
-                                        className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg text-sky-700 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-950/60 transition-colors"
-                                      >
-                                        <Pencil className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setPendingDelete({
-                                            type: 'entry',
-                                            departmentId: department.id,
-                                            departmentName: department.name,
-                                            entry,
-                                          })
-                                        }
-                                        aria-label={`Delete ${entry.name}`}
-                                        title="Delete contact"
-                                        className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/60 transition-colors"
-                                      >
-                                        <Trash2 className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
-                                      </button>
-                                    </>
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          );
+                                    )}
+
+                                    {isAdmin && (
+                                      <>
+                                        <div
+                                          className="inline-flex items-center gap-0.5 pl-1 ml-0.5 border-l border-slate-200 dark:border-slate-700/80"
+                                          role="group"
+                                          aria-label={`Reorder ${entry.name} within ${department.name}`}
+                                        >
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              onMoveEntry(
+                                                department.id,
+                                                entry.id,
+                                                'up',
+                                                entryScopeIds
+                                              )
+                                            }
+                                            disabled={entryIdx <= 0}
+                                            aria-label={`Move ${entry.name} up in ${department.name}`}
+                                            title="Move row up"
+                                            className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200/75 hover:text-slate-900 disabled:opacity-25 disabled:pointer-events-none dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white transition-colors"
+                                          >
+                                            <ChevronUp className="w-4 h-4" />
+                                          </button>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              onMoveEntry(
+                                                department.id,
+                                                entry.id,
+                                                'down',
+                                                entryScopeIds
+                                              )
+                                            }
+                                            disabled={entryIdx === entries.length - 1}
+                                            aria-label={`Move ${entry.name} down in ${department.name}`}
+                                            title="Move row down"
+                                            className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-200/75 hover:text-slate-900 disabled:opacity-25 disabled:pointer-events-none dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white transition-colors"
+                                          >
+                                            <ChevronDown className="w-4 h-4" />
+                                          </button>
+                                        </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => onEditEntry(department.id, entry)}
+                                          aria-label={`Edit ${entry.name}`}
+                                          title="Edit contact"
+                                          className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-sky-700 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-950/60 transition-colors"
+                                        >
+                                          <Pencil className="w-3.5 h-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setPendingDelete({
+                                              type: 'entry',
+                                              departmentId: department.id,
+                                              departmentName: department.name,
+                                              entry,
+                                            })
+                                          }
+                                          aria-label={`Delete ${entry.name}`}
+                                          title="Delete contact"
+                                          className="w-8 h-8 inline-flex items-center justify-center rounded-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/60 transition-colors"
+                                        >
+                                          <Trash2 className="w-3.5 h-3.5" />
+                                        </button>
+                                      </>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            );
                           });
                         })()}
                       </tbody>
