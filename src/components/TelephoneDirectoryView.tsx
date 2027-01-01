@@ -30,6 +30,12 @@ interface TelephoneDirectoryViewProps {
   onMoveDepartment: (departmentId: string, direction: 'up' | 'down') => void;
   onAddEntry: (departmentId?: string) => void;
   onEditEntry: (departmentId: string, entry: TelephoneEntry) => void;
+  onMoveEntry: (
+    departmentId: string,
+    entryId: string,
+    direction: 'up' | 'down',
+    scopeIds?: string[]
+  ) => void;
   onDeleteEntry: (departmentId: string, entryId: string) => void;
 }
 
@@ -56,6 +62,7 @@ export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
   onMoveDepartment,
   onAddEntry,
   onEditEntry,
+  onMoveEntry,
   onDeleteEntry,
 }) => {
   const [selectedDeptId, setSelectedDeptId] = useState<string>('all');
@@ -116,7 +123,8 @@ export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
         const deptNameMatches =
           normalizedSearch.length > 0 && dept.name.toLowerCase().includes(normalizedSearch);
 
-        const filteredEntries = dept.entries.filter((entry) => {
+        const sortedEntries = [...dept.entries].sort((a, b) => a.order - b.order);
+        const filteredEntries = sortedEntries.filter((entry) => {
           const hasNumber = Boolean(entry.extension.trim() || (entry.secondary || '').trim());
           if (numbersOnly && !hasNumber) return false;
           if (!normalizedSearch || deptNameMatches) return true;
@@ -494,22 +502,28 @@ export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
                           <th className="py-2.5 px-3 font-medium hidden sm:table-cell">
                             Other / Alternate
                           </th>
-                          <th className="py-2.5 pl-2 pr-4 sm:pr-5 font-medium text-right w-28">
+                          <th
+                            className={`py-2.5 pl-2 pr-4 sm:pr-5 font-medium text-right whitespace-nowrap ${
+                              isAdmin ? 'w-48' : 'w-24'
+                            }`}
+                          >
                             Actions
                           </th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 text-sm">
-                        {entries.map((entry) => {
-                          const primaryExt = entry.extension.trim();
-                          const secondaryExt = (entry.secondary || '').trim();
-                          const copyValue =
-                            primaryExt && secondaryExt
-                              ? `${primaryExt} (${secondaryExt})`
-                              : primaryExt || secondaryExt;
-                          const dialTarget = extractFirstDialableNumber(
-                            primaryExt || secondaryExt
-                          );
+                        {(() => {
+                          const entryScopeIds = entries.map((e) => e.id);
+                          return entries.map((entry, entryIdx) => {
+                            const primaryExt = entry.extension.trim();
+                            const secondaryExt = (entry.secondary || '').trim();
+                            const copyValue =
+                              primaryExt && secondaryExt
+                                ? `${primaryExt} (${secondaryExt})`
+                                : primaryExt || secondaryExt;
+                            const dialTarget = extractFirstDialableNumber(
+                              primaryExt || secondaryExt
+                            );
 
                           return (
                             <tr
@@ -572,6 +586,40 @@ export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
                                     <>
                                       <button
                                         type="button"
+                                        onClick={() =>
+                                          onMoveEntry(
+                                            department.id,
+                                            entry.id,
+                                            'up',
+                                            entryScopeIds
+                                          )
+                                        }
+                                        disabled={entryIdx <= 0}
+                                        aria-label={`Move ${entry.name} up`}
+                                        title="Move up"
+                                        className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-25 disabled:pointer-events-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors"
+                                      >
+                                        <ChevronUp className="w-4 h-4" />
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          onMoveEntry(
+                                            department.id,
+                                            entry.id,
+                                            'down',
+                                            entryScopeIds
+                                          )
+                                        }
+                                        disabled={entryIdx === entries.length - 1}
+                                        aria-label={`Move ${entry.name} down`}
+                                        title="Move down"
+                                        className="w-9 h-9 sm:w-8 sm:h-8 inline-flex items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200/70 hover:text-slate-900 disabled:opacity-25 disabled:pointer-events-none dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100 transition-colors"
+                                      >
+                                        <ChevronDown className="w-4 h-4" />
+                                      </button>
+                                      <button
+                                        type="button"
                                         onClick={() => onEditEntry(department.id, entry)}
                                         aria-label={`Edit ${entry.name}`}
                                         title="Edit contact"
@@ -601,7 +649,8 @@ export const TelephoneDirectoryView: React.FC<TelephoneDirectoryViewProps> = ({
                               </td>
                             </tr>
                           );
-                        })}
+                          });
+                        })()}
                       </tbody>
                     </table>
                   </div>

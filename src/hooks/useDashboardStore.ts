@@ -1005,6 +1005,56 @@ export function useDashboardStore() {
     [serverState, persistAdminChange]
   );
 
+  const moveDirectoryEntry = useCallback(
+    (
+      departmentId: string,
+      entryId: string,
+      direction: 'up' | 'down',
+      scopeIds?: string[]
+    ) => {
+      const prev = serverState;
+      const dept = prev.telephoneDirectory.departments.find((d) => d.id === departmentId);
+      if (!dept) return;
+
+      const ordered = [...dept.entries].sort((a, b) => a.order - b.order);
+      let idxA = -1;
+      let idxB = -1;
+
+      if (scopeIds && scopeIds.length > 0) {
+        const pos = scopeIds.indexOf(entryId);
+        if (pos === -1) return;
+        const swapPos = direction === 'up' ? pos - 1 : pos + 1;
+        if (swapPos < 0 || swapPos >= scopeIds.length) return;
+        const neighborId = scopeIds[swapPos];
+        idxA = ordered.findIndex((e) => e.id === entryId);
+        idxB = ordered.findIndex((e) => e.id === neighborId);
+      } else {
+        idxA = ordered.findIndex((e) => e.id === entryId);
+        if (idxA === -1) return;
+        idxB = direction === 'up' ? idxA - 1 : idxA + 1;
+      }
+
+      if (idxA === -1 || idxB < 0 || idxB >= ordered.length || idxA === idxB) return;
+
+      const temp = ordered[idxA];
+      ordered[idxA] = ordered[idxB];
+      ordered[idxB] = temp;
+
+      const reindexed = ordered.map((e, i) => ({ ...e, order: i }));
+      const next: DashboardState = {
+        ...prev,
+        telephoneDirectory: {
+          ...prev.telephoneDirectory,
+          departments: prev.telephoneDirectory.departments.map((d) =>
+            d.id === departmentId ? { ...d, entries: reindexed } : d
+          ),
+        },
+      };
+      void persistAdminChange(next, prev);
+    },
+    [serverState, persistAdminChange]
+  );
+
   const deleteDirectoryEntry = useCallback(
     (departmentId: string, entryId: string) => {
       const prev = serverState;
@@ -1168,6 +1218,7 @@ export function useDashboardStore() {
     deleteDirectoryDepartment,
     addDirectoryEntry,
     updateDirectoryEntry,
+    moveDirectoryEntry,
     deleteDirectoryEntry,
     addQuickLink,
     updateQuickLink,
