@@ -105,10 +105,7 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [isCustomizing, setIsCustomizing] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [videoPlaying, setVideoPlaying] = useState(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return true;
-    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  });
+  const [videoPlaying, setVideoPlaying] = useState(true);
   const [videoMuted, setVideoMuted] = useState(true);
 
   // Modal states
