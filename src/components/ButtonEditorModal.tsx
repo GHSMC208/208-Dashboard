@@ -1,5 +1,17 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { FolderPlus, Monitor, Pin, Search, Smartphone, Tablet, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  FolderPlus,
+  Globe,
+  Image as ImageIcon,
+  Monitor,
+  Pin,
+  Search,
+  Smartphone,
+  Tablet,
+  Trash2,
+  Upload,
+  X,
+} from 'lucide-react';
 import type {
   AccentColor,
   AppCategory,
@@ -8,7 +20,13 @@ import type {
   ButtonSize,
 } from '../types/dashboard';
 import type { ButtonInput } from '../hooks/useDashboardStore';
+import { sanitizeIconImageUrl } from '../shared/sanitizeDashboard';
 import { COLOR_THEME_LIST } from '../utils/colors';
+import {
+  buildFaviconUrl,
+  isUploadedDataIcon,
+  processUploadedIconFile,
+} from '../utils/customIcon';
 import { APP_ICON_OPTIONS, AppIcon } from '../utils/icons';
 import { isValidAppUrl, normalizeAppUrl } from '../utils/url';
 import { AppButtonPreview } from './AppButtonCard';
@@ -39,6 +57,9 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
   const [description, setDescription] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [icon, setIcon] = useState<AppIconName>('heart-pulse');
+  const [iconMode, setIconMode] = useState<'symbol' | 'custom'>('symbol');
+  const [customIconUrl, setCustomIconUrl] = useState('');
+  const [uploadingIcon, setUploadingIcon] = useState(false);
   const [color, setColor] = useState<AccentColor>('sky');
   const [size, setSize] = useState<ButtonSize>('standard');
   const [pinned, setPinned] = useState(false);
@@ -51,6 +72,7 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
   const [newCategoryName, setNewCategoryName] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -60,6 +82,9 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
       setDescription(editingButton.description);
       setCategoryId(editingButton.categoryId);
       setIcon(editingButton.icon);
+      const existingCustom = editingButton.customIconUrl || '';
+      setCustomIconUrl(existingCustom);
+      setIconMode(existingCustom ? 'custom' : 'symbol');
       setColor(editingButton.color);
       setSize(editingButton.size);
       setPinned(editingButton.pinned);
@@ -72,6 +97,8 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
       setDescription('');
       setCategoryId(defaultCategoryId || categories[0]?.id || '');
       setIcon('heart-pulse');
+      setCustomIconUrl('');
+      setIconMode('symbol');
       setColor('sky');
       setSize('standard');
       setPinned(false);
@@ -79,6 +106,7 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
       setHideOnTablet(false);
       setAccessNote('');
     }
+    setUploadingIcon(false);
     setIconSearch('');
     setShowNewCategoryInput(false);
     setNewCategoryName('');
@@ -117,6 +145,39 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
     setShowNewCategoryInput(false);
   };
 
+  const safePreviewCustomIcon =
+    iconMode === 'custom' ? sanitizeIconImageUrl(customIconUrl) : '';
+
+  const handleIconFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingIcon(true);
+    setErrorMessage('');
+    try {
+      const dataUrl = await processUploadedIconFile(file);
+      setCustomIconUrl(dataUrl);
+      setIconMode('custom');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Could not load that icon image.');
+    } finally {
+      setUploadingIcon(false);
+    }
+  };
+
+  const handleAutoFavicon = () => {
+    const favicon = buildFaviconUrl(url);
+    if (!favicon) {
+      setErrorMessage(
+        'Enter a valid application URL first (e.g., https://mdcalc.com) to load its site icon.'
+      );
+      return;
+    }
+    setCustomIconUrl(favicon);
+    setIconMode('custom');
+    setErrorMessage('');
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) {
@@ -135,6 +196,16 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
       return;
     }
 
+    const resolvedCustomIcon =
+      iconMode === 'custom' ? sanitizeIconImageUrl(customIconUrl) : '';
+
+    if (iconMode === 'custom' && customIconUrl.trim() && !resolvedCustomIcon) {
+      setErrorMessage(
+        'Custom icon must be an uploaded image or a valid URL starting with https://, http://, or /.'
+      );
+      return;
+    }
+
     onSave(
       {
         title: title.trim(),
@@ -142,6 +213,7 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
         description: description.trim(),
         categoryId: resolvedCategory,
         icon,
+        customIconUrl: resolvedCustomIcon,
         color,
         size,
         pinned,
@@ -207,6 +279,7 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
                 url={url || 'https://app.hospital.local'}
                 description={description}
                 icon={icon}
+                customIconUrl={safePreviewCustomIcon}
                 color={color}
                 accessNote={accessNote}
                 categoryName={currentCategoryName}
@@ -471,10 +544,124 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
             </div>
           </div>
 
+          {/* Icon Source Selector (Built-in vs Custom Upload / URL) */}
+          <div className="space-y-3">
+            <div>
+              <span className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-2">
+                Application Icon Source
+              </span>
+              <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800">
+                <button
+                  type="button"
+                  onClick={() => setIconMode('symbol')}
+                  className={`min-h-[38px] px-3 text-xs font-medium rounded-md inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                    iconMode === 'symbol'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Built-in Icon</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIconMode('custom')}
+                  className={`min-h-[38px] px-3 text-xs font-medium rounded-md inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap ${
+                    iconMode === 'custom'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  <ImageIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Custom Icon / Upload</span>
+                </button>
+              </div>
+            </div>
+
+            {iconMode === 'custom' && (
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-950/60 p-3.5 space-y-3">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.ico"
+                  onChange={handleIconFileChange}
+                  className="hidden"
+                />
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={uploadingIcon}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="min-h-[40px] px-3.5 rounded-lg bg-sky-700 hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 disabled:opacity-60 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                  >
+                    <Upload className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                    <span>{uploadingIcon ? 'Processing...' : 'Upload Icon Image'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleAutoFavicon}
+                    className="min-h-[40px] px-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                  >
+                    <Globe className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true" />
+                    <span>Auto-fill Site Icon</span>
+                  </button>
+                </div>
+
+                {isUploadedDataIcon(customIconUrl) ? (
+                  <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={customIconUrl}
+                        alt="Uploaded custom app icon"
+                        className="w-8 h-8 rounded-md object-contain bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-0.5 shrink-0"
+                      />
+                      <span className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
+                        Custom icon uploaded (saved offline-ready)
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCustomIconUrl('')}
+                      className="min-h-[32px] px-2.5 rounded-md text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50 whitespace-nowrap shrink-0"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <div>
+                    <label
+                      htmlFor="btn-custom-icon-url"
+                      className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5"
+                    >
+                      Or paste Icon Image URL
+                    </label>
+                    <input
+                      id="btn-custom-icon-url"
+                      type="text"
+                      value={customIconUrl}
+                      onChange={(e) => {
+                        setCustomIconUrl(e.target.value);
+                        if (errorMessage) setErrorMessage('');
+                      }}
+                      placeholder="https://example.com/app-icon.png"
+                      className="w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 text-base sm:text-sm font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                    />
+                  </div>
+                )}
+
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Supports PNG, JPG, WebP, SVG, or ICO. If an external URL cannot load, the fallback icon below is used automatically.
+                </p>
+              </div>
+            )}
+          </div>
+
           {/* Color Picker */}
           <div>
             <span className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-2">
-              Button Accent Color
+              {iconMode === 'custom' ? 'Card Accent & Fallback Color' : 'Button Accent Color'}
             </span>
             <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
               {COLOR_THEME_LIST.map((theme) => {
@@ -504,7 +691,7 @@ export const ButtonEditorModal: React.FC<ButtonEditorModalProps> = ({
           <div>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
               <span className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                Clinical & Utility Icon
+                {iconMode === 'custom' ? 'Fallback Clinical & Utility Icon' : 'Clinical & Utility Icon'}
               </span>
               <div className="relative w-full sm:w-52">
                 <Search

@@ -58,6 +58,7 @@ export interface AppLinkItem {
   description: string;
   categoryId: string;
   icon: AppIconName;
+  customIconUrl?: string;
   color: AccentColor;
   size: ButtonSize;
   pinned: boolean;

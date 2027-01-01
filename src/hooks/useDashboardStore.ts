@@ -85,6 +85,7 @@ export interface ButtonInput {
   description: string;
   categoryId: string;
   icon: AppLinkItem['icon'];
+  customIconUrl?: string;
   color: AppLinkItem['color'];
   size: AppLinkItem['size'];
   pinned: boolean;
@@ -484,6 +485,7 @@ export function useDashboardStore() {
         description: input.description.trim(),
         categoryId: input.categoryId,
         icon: input.icon,
+        customIconUrl: sanitizeIconImageUrl(input.customIconUrl || ''),
         color: input.color,
         size: input.size,
         pinned: input.pinned,
@@ -522,6 +524,7 @@ export function useDashboardStore() {
                 description: input.description.trim(),
                 categoryId: input.categoryId,
                 icon: input.icon,
+                customIconUrl: sanitizeIconImageUrl(input.customIconUrl || ''),
                 color: input.color,
                 size: input.size,
                 pinned: input.pinned,

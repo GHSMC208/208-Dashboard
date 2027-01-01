@@ -1,8 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Globe, Image as ImageIcon, Search, Sparkles, Trash2, X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Globe, Image as ImageIcon, Search, Trash2, Upload, X } from 'lucide-react';
 import type { AccentColor, AppIconName, QuickLinkItem } from '../types/dashboard';
 import type { QuickLinkInput } from '../hooks/useDashboardStore';
 import { COLOR_THEMES, COLOR_THEME_LIST } from '../utils/colors';
+import {
+  buildFaviconUrl,
+  isUploadedDataIcon,
+  processUploadedIconFile,
+} from '../utils/customIcon';
 import { APP_ICON_OPTIONS, AppIcon } from '../utils/icons';
 import { isValidAppUrl, normalizeAppUrl } from '../utils/url';
 import { sanitizeIconImageUrl } from '../shared/sanitizeDashboard';
@@ -13,19 +18,6 @@ interface QuickLinkModalProps {
   onClose: () => void;
   onSave: (input: QuickLinkInput, editingId?: string) => void;
   onDelete?: (id: string) => void;
-}
-
-function buildFaviconUrl(rawSiteUrl: string): string | null {
-  const normalized = normalizeAppUrl(rawSiteUrl);
-  if (!normalized) return null;
-  try {
-    const parsed = new URL(normalized);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
-    if (!parsed.hostname) return null;
-    return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(parsed.hostname)}&sz=128`;
-  } catch {
-    return null;
-  }
 }
 
 export const QuickLinkModal: React.FC<QuickLinkModalProps> = ({
@@ -41,11 +33,13 @@ export const QuickLinkModal: React.FC<QuickLinkModalProps> = ({
   const [color, setColor] = useState<AccentColor>('sky');
   const [iconMode, setIconMode] = useState<'symbol' | 'image'>('symbol');
   const [customIconUrl, setCustomIconUrl] = useState('');
+  const [uploadingIcon, setUploadingIcon] = useState(false);
   const [previewImgFailed, setPreviewImgFailed] = useState(false);
 
   const [iconSearch, setIconSearch] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -65,6 +59,7 @@ export const QuickLinkModal: React.FC<QuickLinkModalProps> = ({
       setCustomIconUrl('');
       setIconMode('symbol');
     }
+    setUploadingIcon(false);
     setPreviewImgFailed(false);
     setIconSearch('');
     setErrorMessage('');
@@ -94,6 +89,24 @@ export const QuickLinkModal: React.FC<QuickLinkModalProps> = ({
   const safePreviewImage =
     iconMode === 'image' ? sanitizeIconImageUrl(customIconUrl) : '';
 
+  const handleIconFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingIcon(true);
+    setErrorMessage('');
+    try {
+      const dataUrl = await processUploadedIconFile(file);
+      setCustomIconUrl(dataUrl);
+      setIconMode('image');
+      setPreviewImgFailed(false);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Could not load that icon image.');
+    } finally {
+      setUploadingIcon(false);
+    }
+  };
+
   const handleAutoFavicon = () => {
     const favicon = buildFaviconUrl(url);
     if (!favicon) {
@@ -121,7 +134,9 @@ export const QuickLinkModal: React.FC<QuickLinkModalProps> = ({
       iconMode === 'image' ? sanitizeIconImageUrl(customIconUrl) : '';
 
     if (iconMode === 'image' && customIconUrl.trim() && !resolvedCustomIcon) {
-      setErrorMessage('Icon image URL must start with https://, http://, or /.');
+      setErrorMessage(
+        'Custom icon must be an uploaded image or a valid URL starting with https://, http://, or /.'
+      );
       return;
     }
 
@@ -299,43 +314,90 @@ export const QuickLinkModal: React.FC<QuickLinkModalProps> = ({
                 }`}
               >
                 <ImageIcon className="w-3.5 h-3.5" />
-                <span>Website Logo / Favicon</span>
+                <span>Custom Icon / Upload</span>
               </button>
             </div>
           </div>
 
           {iconMode === 'image' && (
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="qlink-custom-icon"
-                  className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+            <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-950/60 p-3.5 space-y-3">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,.ico"
+                onChange={handleIconFileChange}
+                className="hidden"
+              />
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={uploadingIcon}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="min-h-[40px] px-3.5 rounded-lg bg-sky-700 hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 disabled:opacity-60 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 >
-                  Icon Image URL
-                </label>
+                  <Upload className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{uploadingIcon ? 'Processing...' : 'Upload Icon Image'}</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={handleAutoFavicon}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:text-sky-800 dark:text-sky-400 dark:hover:text-sky-300 whitespace-nowrap"
+                  className="min-h-[40px] px-3.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                 >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Auto-fill Site Favicon</span>
+                  <Globe className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400 shrink-0" aria-hidden="true" />
+                  <span>Auto-fill Site Icon</span>
                 </button>
               </div>
-              <input
-                id="qlink-custom-icon"
-                type="text"
-                value={customIconUrl}
-                onChange={(e) => {
-                  setCustomIconUrl(e.target.value);
-                  setPreviewImgFailed(false);
-                  if (errorMessage) setErrorMessage('');
-                }}
-                placeholder="https://example.com/favicon.png"
-                className="w-full min-h-[44px] sm:min-h-[40px] px-3 py-2 text-base sm:text-sm font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
-              />
+
+              {isUploadedDataIcon(customIconUrl) ? (
+                <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <img
+                      src={customIconUrl}
+                      alt="Uploaded custom website icon"
+                      className="w-8 h-8 rounded-md object-contain bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 p-0.5 shrink-0"
+                    />
+                    <span className="text-xs font-medium text-slate-700 dark:text-slate-200 truncate">
+                      Custom icon uploaded (saved offline-ready)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCustomIconUrl('');
+                      setPreviewImgFailed(false);
+                    }}
+                    className="min-h-[32px] px-2.5 rounded-md text-xs font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50 whitespace-nowrap shrink-0"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ) : (
+                <div>
+                  <label
+                    htmlFor="qlink-custom-icon"
+                    className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5"
+                  >
+                    Or paste Icon Image URL
+                  </label>
+                  <input
+                    id="qlink-custom-icon"
+                    type="text"
+                    value={customIconUrl}
+                    onChange={(e) => {
+                      setCustomIconUrl(e.target.value);
+                      setPreviewImgFailed(false);
+                      if (errorMessage) setErrorMessage('');
+                    }}
+                    placeholder="https://example.com/favicon.png"
+                    className="w-full min-h-[42px] sm:min-h-[38px] px-3 py-2 text-base sm:text-sm font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                  />
+                </div>
+              )}
+
               <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                If the website logo cannot load on an offline/intranet PC, the fallback icon and color selected below will be displayed automatically.
+                Supports PNG, JPG, WebP, SVG, or ICO. If an external logo cannot load offline, the fallback icon and color below are shown automatically.
               </p>
             </div>
           )}

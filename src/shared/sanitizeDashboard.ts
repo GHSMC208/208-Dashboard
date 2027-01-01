@@ -63,16 +63,28 @@ const MAX_ENTRIES_PER_DEPARTMENT = 200;
 const MAX_QUICK_LINKS = 40;
 
 const ALLOWED_ICON_IMAGE_PROTOCOLS = new Set(['https:', 'http:']);
+const SAFE_RASTER_DATA_ICON_RE =
+  /^data:image\/(png|jpe?g|webp|gif|x-icon);base64,[A-Za-z0-9+/=]+$/;
+const MAX_DATA_ICON_LENGTH = 80_000;
 
 export function sanitizeIconImageUrl(raw: string): string {
-  const trimmed = raw.trim().slice(0, 2048);
+  const trimmed = raw.trim();
   if (!trimmed) return '';
-  if (trimmed.startsWith('//')) return '';
-  if (trimmed.startsWith('/')) return trimmed;
-  try {
-    const parsed = new URL(trimmed);
-    if (ALLOWED_ICON_IMAGE_PROTOCOLS.has(parsed.protocol)) {
+
+  if (trimmed.startsWith('data:image/')) {
+    if (trimmed.length <= MAX_DATA_ICON_LENGTH && SAFE_RASTER_DATA_ICON_RE.test(trimmed)) {
       return trimmed;
+    }
+    return '';
+  }
+
+  const bounded = trimmed.slice(0, 2048);
+  if (bounded.startsWith('//')) return '';
+  if (bounded.startsWith('/')) return bounded;
+  try {
+    const parsed = new URL(bounded);
+    if (ALLOWED_ICON_IMAGE_PROTOCOLS.has(parsed.protocol)) {
+      return bounded;
     }
     return '';
   } catch {
@@ -182,6 +194,8 @@ export function sanitizeDashboardState(raw: unknown): DashboardState {
           const safeUrl = sanitizeUrl(typeof b.url === 'string' ? b.url : '');
           const icon: AppIconName = ALLOWED_ICONS.has(b.icon) ? b.icon : 'globe';
           const color: AccentColor = ALLOWED_COLORS.has(b.color) ? b.color : 'sky';
+          const safeCustomIcon =
+            typeof b.customIconUrl === 'string' ? sanitizeIconImageUrl(b.customIconUrl) : '';
           return {
             id: b.id.trim().slice(0, 64) || `btn-${idx}`,
             title: b.title.trim().slice(0, 64) || 'Untitled App',
@@ -189,6 +203,7 @@ export function sanitizeDashboardState(raw: unknown): DashboardState {
             description: typeof b.description === 'string' ? b.description.trim().slice(0, 600) : '',
             categoryId: validCategoryIds.has(b.categoryId) ? b.categoryId : fallbackCategoryId,
             icon,
+            customIconUrl: safeCustomIcon,
             color,
             size: b.size === 'wide' ? 'wide' : 'standard',
             pinned: Boolean(b.pinned),

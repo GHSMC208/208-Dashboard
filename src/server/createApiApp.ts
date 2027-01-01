@@ -232,7 +232,7 @@ export function createApiApp(): Express {
   const app = express();
   app.set('trust proxy', 1);
 
-  const jsonParser = express.json({ limit: '256kb' });
+  const jsonParser = express.json({ limit: '2mb' });
   app.use((req: Request, res: Response, next: NextFunction) => {
     // Vercel Node functions may pre-parse req.body before invoking Express
     if (req.body && typeof req.body === 'object') {

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -46,6 +46,58 @@ interface AppButtonCardProps {
   onDrop?: (id: string) => void;
   onDragEnd?: () => void;
 }
+
+interface AppCardIconProps {
+  icon: AppLinkItem['icon'];
+  customIconUrl?: string;
+  color: AppLinkItem['color'];
+  boxClass: string;
+  iconSizeClass: string;
+  hoverScale?: boolean;
+}
+
+const AppCardIcon: React.FC<AppCardIconProps> = ({
+  icon,
+  customIconUrl,
+  color,
+  boxClass,
+  iconSizeClass,
+  hoverScale = false,
+}) => {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [customIconUrl]);
+
+  const theme = COLOR_THEMES[color] || COLOR_THEMES.sky;
+  const hasCustomImage = Boolean(customIconUrl && customIconUrl.trim() && !imgFailed);
+
+  return (
+    <div
+      className={`${boxClass} flex items-center justify-center overflow-hidden shrink-0 ${
+        hoverScale ? 'transition-transform duration-150 group-hover:scale-[1.03]' : ''
+      } ${
+        hasCustomImage
+          ? 'bg-white/95 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 shadow-xs'
+          : `${theme.iconBg} ${theme.iconText}`
+      }`}
+    >
+      {hasCustomImage ? (
+        <img
+          src={customIconUrl}
+          alt=""
+          aria-hidden="true"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-contain p-1.5"
+        />
+      ) : (
+        <AppIcon name={icon} className={iconSizeClass} />
+      )}
+    </div>
+  );
+};
 
 export const AppButtonCard: React.FC<AppButtonCardProps> = ({
   item,
@@ -161,11 +213,13 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
         <div className={`${paddingClass} flex flex-col gap-3 flex-1`}>
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3 min-w-0">
-              <div
-                className={`${iconBoxClass} ${theme.iconBg} ${theme.iconText} flex items-center justify-center shrink-0`}
-              >
-                <AppIcon name={item.icon} className={iconSizeClass} />
-              </div>
+              <AppCardIcon
+                icon={item.icon}
+                customIconUrl={item.customIconUrl}
+                color={item.color}
+                boxClass={iconBoxClass}
+                iconSizeClass={iconSizeClass}
+              />
               <div className="min-w-0">
                 <div className="flex items-center gap-2 min-w-0">
                   <h3 className={`${titleClass} text-slate-900 dark:text-slate-100 truncate`}>
@@ -332,11 +386,14 @@ export const AppButtonCard: React.FC<AppButtonCardProps> = ({
           >
             <div className="flex flex-col gap-2">
               <div className={`flex items-center gap-3.5 ${isAdmin ? 'pr-28 sm:pr-24' : 'pr-6'}`}>
-                <div
-                  className={`${iconBoxClass} ${theme.iconBg} ${theme.iconText} flex items-center justify-center shrink-0 transition-transform duration-150 group-hover:scale-[1.03]`}
-                >
-                  <AppIcon name={item.icon} className={iconSizeClass} />
-                </div>
+                <AppCardIcon
+                  icon={item.icon}
+                  customIconUrl={item.customIconUrl}
+                  color={item.color}
+                  boxClass={iconBoxClass}
+                  iconSizeClass={iconSizeClass}
+                  hoverScale
+                />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <h3 className={`${titleClass} text-slate-900 dark:text-white truncate`}>
@@ -440,6 +497,7 @@ interface AppButtonPreviewProps {
   url: string;
   description: string;
   icon: AppLinkItem['icon'];
+  customIconUrl?: string;
   color: AppLinkItem['color'];
   accessNote: string;
   categoryName: string;
@@ -453,6 +511,7 @@ export const AppButtonPreview: React.FC<AppButtonPreviewProps> = ({
   url,
   description,
   icon,
+  customIconUrl,
   color,
   accessNote,
   categoryName,
@@ -476,11 +535,13 @@ export const AppButtonPreview: React.FC<AppButtonPreviewProps> = ({
       <div className="p-4 flex flex-col gap-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3.5 min-w-0">
-            <div
-              className={`w-10 h-10 rounded-lg ${theme.iconBg} ${theme.iconText} flex items-center justify-center shrink-0`}
-            >
-              <AppIcon name={icon} className="w-5 h-5" />
-            </div>
+            <AppCardIcon
+              icon={icon}
+              customIconUrl={customIconUrl}
+              color={color}
+              boxClass="w-10 h-10 rounded-lg"
+              iconSizeClass="w-5 h-5"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <span className="text-[15px] font-semibold text-slate-900 dark:text-slate-100 truncate">
